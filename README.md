@@ -1,6 +1,6 @@
 # Unofficial no-telemetry local build (based on T3 Code)
 
-An unofficial personal fork based on the MIT-licensed source code of [pingdotgg/t3code](https://github.com/pingdotgg/t3code), with two small changes on top of upstream `7d43fb811` (2026-12-03). This project is not affiliated with, endorsed by, or maintained by T3 Tools, Inc., and does not distribute binaries. Everything else is upstream as-is.
+An unofficial personal fork based on the MIT-licensed source code of [pingdotgg/t3code](https://github.com/pingdotgg/t3code), with three small changes on top of upstream `c6837d14f` (2026-12-06). This project is not affiliated with, endorsed by, or maintained by T3 Tools, Inc., and does not distribute binaries. Everything else is upstream as-is.
 
 The original upstream README is kept in [README_old.md](./README_old.md). See [TRADEMARK.md](./TRADEMARK.md) for upstream's trademark policy.
 
@@ -8,14 +8,15 @@ The original upstream README is kept in [README_old.md](./README_old.md). See [T
 
 I run a local desktop build on my own machine to drive coding agents (mainly Claude Code). On that machine, the only outbound traffic I want is the agent providers' own. Upstream ships with product analytics enabled by default and pointing at its ingest endpoint, so a stock build sends usage events unless you opt out through an environment variable or managed policy. I wanted a local build where telemetry is off by default and has nowhere to go even if something turns it back on.
 
-The second change is only needed to produce that build on Windows.
+The second change is only needed to produce that build on Windows. The third is a preference for a machine with memory to spare.
 
 ## What changed
 
-| Commit                                                               | File                                            | Change                                                                                                                                                                                                                                          |
-| -------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chore(local): telemetry off by default and no telemetry destination` | `apps/server/src/telemetry/AnalyticsService.ts` | Default `enabledByDefault` set to `false` (covers both startup and shell-consent fallback). Default `T3CODE_TELEMETRY_KEY` emptied, default `T3CODE_TELEMETRY_HOST` changed from `https://ingest.t3.codes` to `http://127.0.0.1:9` (discard port). |
-| `chore(local): raise Windows payload file guard for local build`     | `scripts/build-desktop-artifact.ts`             | `WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT` raised from `80` to `120`.                                                                                                                                                                                |
+| Commit                                                                | File                                                         | Change                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chore(local): telemetry off by default and no telemetry destination` | `apps/server/src/telemetry/AnalyticsService.ts`              | Default `enabledByDefault` set to `false` (covers both startup and shell-consent fallback). Default `T3CODE_TELEMETRY_KEY` emptied, default `T3CODE_TELEMETRY_HOST` changed from `https://ingest.t3.codes` to `http://127.0.0.1:9` (discard port). |
+| `chore(local): raise Windows payload file guard for local build`      | `scripts/build-desktop-artifact.ts`                          | `WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT` raised from `80` to `120`.                                                                                                                                                                                   |
+| `chore(local): keep idle agent sessions alive for 60 minutes`         | `apps/server/src/orchestration-v2/ProviderSessionManager.ts` | `DEFAULT_IDLE_TIMEOUT_MS` raised from 2 minutes to 60, so an idle agent process is not stopped and restarted between messages. Costs memory: every thread used in the last hour keeps its process.                                                 |
 
 ### Telemetry
 
@@ -37,7 +38,7 @@ Same as upstream (see [README_old.md](./README_old.md) and [docs/](./docs/README
 
 ## Keeping up with upstream
 
-The changes are two isolated commits, so updating is a rebase onto the new upstream `main`:
+The changes are three isolated commits, so updating is a rebase onto the new upstream `main`:
 
 ```sh
 git remote add upstream https://github.com/pingdotgg/t3code.git
