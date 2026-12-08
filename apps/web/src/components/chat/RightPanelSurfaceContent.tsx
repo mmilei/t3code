@@ -49,6 +49,7 @@ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
+const AgentRunPanel = lazy(() => import("../agentRun/AgentRunPanel"));
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -265,6 +266,16 @@ export function RightPanelSurfaceContent(props: {
           parentPanel={props.sideChatParentPanel}
           onClose={() => onCloseSurface(surface)}
         />
+      );
+    case "agent-run":
+      return (
+        <Suspense fallback={null}>
+          <AgentRunPanel
+            key={surface.id}
+            threadRef={threadRef}
+            visible={visible && props.activeSurfaceId === surface.id}
+          />
+        </Suspense>
       );
     case "linked-thread":
       return (

@@ -60,6 +60,7 @@ import {
   Files,
   Globe2,
   MessagesSquare,
+  Network,
   Plus,
   TerminalSquare,
   Volume2Icon,
@@ -184,6 +185,8 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  /** Absent where the thread has no server record to read agents from. */
+  onAddAgentRun?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -372,6 +375,7 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  onAddAgentRun?: (() => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -457,6 +461,19 @@ function RightPanelEmptyState(props: {
             disabledReason:
               props.sideChatDisabledReason ?? messages(SURFACE_UNAVAILABLE_HINTS.sideChat),
             onClick: props.onAddSideChat,
+          },
+        ]
+      : []),
+    ...(props.onAddAgentRun
+      ? [
+          {
+            label: msg("Agents"),
+            description: msg("See the agents this thread launched and who needs you."),
+            icon: Network,
+            shortcut: "A",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddAgentRun,
           },
         ]
       : []),
@@ -661,6 +678,8 @@ function surfaceTitle(
       return resolve(msg("Thread"));
     case "workflow-run":
       return surface.title;
+    case "agent-run":
+      return resolve(msg({ context: "right panel tab: agent run of this thread" })`Agents`);
     case "linked-thread":
       return linkedThreadTitle(surface, resolve(msg`Thread on ${{ label: surface.label }}`));
     case "preview": {
@@ -759,6 +778,8 @@ function SurfaceIcon({
       return <MessagesSquare className="size-3 shrink-0" />;
     case "workflow-run":
       return <WorkflowIcon className="size-3 shrink-0" />;
+    case "agent-run":
+      return <AgentRunTabIcon environmentId={environmentId} threadId={surface.threadId} />;
     case "device":
       return surface.target?.platform === "ios" ? (
         <AppleIcon className="size-3 shrink-0" />
@@ -786,6 +807,54 @@ function sideChatTabState(shell: EnvironmentThreadShell | null) {
     return "needs input";
   }
   return threadRuntimeIsActive(shell.runtime) ? "running" : null;
+}
+
+const AGENT_RUN_STATE_LABELS = {
+  "needs you": msg("needs you"),
+  "agents running": msg("agents running"),
+} as const;
+
+/** What the Agents tab's dot shows and its title's accessible name says. */
+function agentRunTabState(shell: EnvironmentThreadShell | null) {
+  if (shell === null) return null;
+  if (
+    shell.hasPendingApprovals ||
+    shell.hasPendingUserInput ||
+    (shell.pendingSubagentRequest ?? null) !== null ||
+    (shell.pendingGuestMessageCount ?? 0) > 0
+  ) {
+    return "needs you";
+  }
+  if ((shell.runningSubagentCount ?? 0) > 0 || shell.pendingBackgroundTasks.length > 0) {
+    return "agents running";
+  }
+  return null;
+}
+
+// The one pulsing dot in the panel: it means somebody is waiting for the user.
+function AgentRunTabIcon(props: { environmentId: EnvironmentId | null; threadId: ThreadId }) {
+  const shell = useQuietThreadShell(
+    props.environmentId === null ? null : scopeThreadRef(props.environmentId, props.threadId),
+  );
+  const state = agentRunTabState(shell);
+  return (
+    <>
+      <Network className="size-3 shrink-0" />
+      {state === null ? null : (
+        <span className="absolute -top-0.5 -right-0.5 flex size-1.5" aria-hidden>
+          {state === "needs you" ? (
+            <span className="absolute inline-flex h-full w-full rounded-full bg-warning/60 motion-safe:animate-status-ping" />
+          ) : null}
+          <span
+            className={cn(
+              "relative inline-flex size-1.5 rounded-full",
+              state === "needs you" ? "bg-warning" : "bg-muted-foreground",
+            )}
+          />
+        </span>
+      )}
+    </>
+  );
 }
 
 // Static dots: a side chat or subagent tab can stay open for a whole run.
@@ -1086,6 +1155,19 @@ function RightPanelTab(
         ? sideChatShell.title
         : formatSubagentDisplayTitle(sideChatShell.title);
   const sideChatState = sideChatTabState(sideChatShell);
+  const agentRunState = agentRunTabState(
+    useQuietThreadShell(
+      surface.kind === "agent-run" && props.environmentId !== null
+        ? scopeThreadRef(props.environmentId, surface.threadId)
+        : null,
+    ),
+  );
+  const tabStateLabel =
+    sideChatState !== null
+      ? messages(SIDE_CHAT_STATE_LABELS[sideChatState])
+      : agentRunState !== null
+        ? messages(AGENT_RUN_STATE_LABELS[agentRunState])
+        : null;
   const content = (
     <>
       <PanelTabCloseButton label={gt`Close ${{ title }}`} onClick={() => onClose(surface)}>
@@ -1164,9 +1246,7 @@ function RightPanelTab(
               className="cursor-pointer flex min-w-0 items-center before:absolute before:inset-0 before:-z-10 before:rounded-md"
               aria-pressed={props.active || props.selected}
               aria-label={
-                sideChatState === null
-                  ? undefined
-                  : gt`${{ title }}, ${{ state: messages(SIDE_CHAT_STATE_LABELS[sideChatState]) }}`
+                tabStateLabel === null ? undefined : gt`${{ title }}, ${{ state: tabStateLabel }}`
               }
               onPointerEnter={
                 props.active ? undefined : () => preloadRightPanelSurface(surface.kind)
@@ -1373,6 +1453,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             disabledReason:
               props.sideChatDisabledReason ?? messages(SURFACE_DISABLED_REASONS.sideChat),
             onClick: props.onAddSideChat,
+          },
+        ]
+      : []),
+    ...(props.onAddAgentRun
+      ? [
+          {
+            label: msg("Agents"),
+            icon: Network,
+            shortcut: "A",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddAgentRun,
           },
         ]
       : []),
@@ -1893,6 +1985,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddSideChat={props.onAddSideChat}
+            onAddAgentRun={props.onAddAgentRun}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
             diffAvailable={props.diffAvailable}

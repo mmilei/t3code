@@ -1,0 +1,465 @@
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import {
+  projectedSubagentsToRuntime,
+  type RuntimeSubagent,
+  type RuntimeSubagentStatus,
+} from "@t3tools/client-runtime/state/subagentRuntime";
+import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
+import { ThreadId, type OrchestrationV2Subagent } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+
+import type {
+  AgentRunGraph,
+  AgentRunGraphInput,
+  AgentRunMode,
+  AgentRunNeedKind,
+  AgentRunNode,
+  AgentRunStatus,
+} from "./agentRunTypes";
+
+type Needs = AgentRunNode["needs"];
+
+interface Draft {
+  readonly node: AgentRunNode;
+  readonly createdMs: number | null;
+}
+
+function parseMs(value: string | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+function nonEmpty(value: string | null | undefined): string | null {
+  return value === null || value === undefined || value === "" ? null : value;
+}
+
+function statusFromRecord(status: RuntimeSubagentStatus): AgentRunStatus {
+  switch (status) {
+    case "pending":
+      return "queued";
+    case "running":
+    case "waiting":
+      return "working";
+    case "idle":
+      return "idle";
+    case "completed":
+      return "done";
+    case "failed":
+      return "failed";
+    case "cancelled":
+    case "interrupted":
+      return "stopped";
+  }
+}
+
+function statusFromShell(shell: EnvironmentThreadShell): AgentRunStatus {
+  switch (resolveThreadListStatus(shell)) {
+    case "approval":
+    case "request":
+      return "needs_you";
+    case "input":
+      return shell.lineage.relationshipToParent === "subagent" &&
+        shell.source.pendingRuntimeRequest?.userOnly !== true
+        ? "asks_coordinator"
+        : "needs_you";
+    case "working":
+      return "working";
+    case "preparing":
+      return "preparing";
+    case "waiting":
+      return shell.runtime?.status === "running" && shell.blockedOnThreadWait === true
+        ? "waiting_thread"
+        : "idle";
+    case "failed":
+      return "failed";
+    case "limited":
+      return "limited";
+    case "ready": {
+      const run = shell.latestRun?.status;
+      return run === "cancelled" || run === "interrupted" ? "stopped" : "done";
+    }
+    case "connecting":
+    case "reconnecting":
+    case "offline":
+      return "unknown";
+  }
+}
+
+function needsFromShell(shell: EnvironmentThreadShell, status: AgentRunStatus): Needs {
+  if (status !== "needs_you" && status !== "asks_coordinator") return null;
+  const request = shell.source.pendingRuntimeRequest;
+  const own = request === null ? null : DateTime.toEpochMillis(request.createdAt);
+  const blocking = request?.blocking ?? null;
+  if (shell.hasPendingApprovals || shell.pendingSubagentRequest === "approval") {
+    return { kind: "approval", sinceMs: shell.hasPendingApprovals ? own : null, blocking };
+  }
+  if (shell.hasPendingUserInput || shell.pendingSubagentRequest === "user_input") {
+    const kind: AgentRunNeedKind = request?.userOnly === true ? "user_only" : "user_input";
+    return { kind, sinceMs: parseMs(shell.pendingUserInputAt), blocking };
+  }
+  return { kind: "guest", sinceMs: null, blocking: null };
+}
+
+const isTerminalView = (status: AgentRunStatus) =>
+  status === "done" || status === "failed" || status === "stopped";
+
+const nodeOf = (
+  fields: Pick<AgentRunNode, "id" | "parentId" | "kind" | "title" | "status" | "ref"> &
+    Partial<AgentRunNode>,
+): AgentRunNode => ({
+  model: null,
+  startedAtMs: null,
+  endedAtMs: null,
+  needs: null,
+  tokens: null,
+  toolCalls: null,
+  phase: null,
+  attempt: null,
+  progressText: null,
+  ...fields,
+});
+
+export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
+  const { environmentId, threadId: rootThreadId } = input.root;
+  const rootId = `t:${rootThreadId}`;
+
+  const shellsById = new Map<ThreadId, EnvironmentThreadShell>();
+  for (const shell of [...input.shells, ...(input.familyShells ?? [])]) {
+    if (shell.environmentId !== environmentId || shell.deletedAt !== null) continue;
+    if (!shellsById.has(shell.id)) shellsById.set(shell.id, shell);
+  }
+  const rootShell = shellsById.get(rootThreadId);
+
+  // Forks and side chats are not agents the orchestrator launched.
+  const isAgentLink = (shell: EnvironmentThreadShell) =>
+    shell.lineage.relationshipToParent !== "fork" && shell.lineage.sideChat !== true;
+  const descendantShells: EnvironmentThreadShell[] = [];
+  for (const shell of shellsById.values()) {
+    if (shell.id === rootThreadId) continue;
+    const seen = new Set<ThreadId>([shell.id]);
+    let current: EnvironmentThreadShell | undefined = shell;
+    let reachesRoot = false;
+    while (current !== undefined && isAgentLink(current)) {
+      const parentId: ThreadId | null = current.lineage.parentThreadId;
+      if (parentId === null || seen.has(parentId)) break;
+      if (parentId === rootThreadId) {
+        reachesRoot = true;
+        break;
+      }
+      seen.add(parentId);
+      current = shellsById.get(parentId);
+    }
+    if (reachesRoot) descendantShells.push(shell);
+  }
+
+  const records = input.rootSubagents;
+  const runtimeById = new Map<string, RuntimeSubagent>(
+    projectedSubagentsToRuntime(records).map((runtime) => [runtime.id, runtime]),
+  );
+  const membersOf = new Map<string, RuntimeSubagent[]>();
+  for (const runtime of runtimeById.values()) {
+    if (runtime.kind !== "workflow_agent" || runtime.parentAgentId === null) continue;
+    const list = membersOf.get(runtime.parentAgentId);
+    if (list === undefined) membersOf.set(runtime.parentAgentId, [runtime]);
+    else list.push(runtime);
+  }
+
+  // thread id -> id of the node that stands for it
+  const threadNodeId = new Map<ThreadId, string>([[rootThreadId, rootId]]);
+  for (const record of records) {
+    if (record.childThreadId !== null) threadNodeId.set(record.childThreadId, `s:${record.id}`);
+    for (const member of membersOf.get(record.id) ?? []) {
+      if (member.childThreadId !== null && member.agentIndex !== null) {
+        threadNodeId.set(
+          ThreadId.make(member.childThreadId),
+          `w:${record.id}:${member.agentIndex}`,
+        );
+      }
+    }
+  }
+  for (const shell of descendantShells) {
+    if (!threadNodeId.has(shell.id)) threadNodeId.set(shell.id, `t:${shell.id}`);
+  }
+  const parentNodeOf = (threadId: ThreadId | null) =>
+    (threadId === null ? undefined : threadNodeId.get(threadId)) ?? rootId;
+
+  const drafts: Draft[] = [];
+  const add = (node: AgentRunNode, createdMs: number | null) => drafts.push({ node, createdMs });
+
+  const shellFields = (shell: EnvironmentThreadShell, status: AgentRunStatus) => {
+    const settled = isTerminalView(status);
+    return {
+      model: nonEmpty(shell.modelSelection.model),
+      startedAtMs: parseMs(shell.latestRun?.startedAt) ?? parseMs(shell.createdAt),
+      endedAtMs: settled ? parseMs(shell.latestRun?.completedAt) : null,
+      needs: needsFromShell(shell, status),
+    };
+  };
+
+  const rootStatus = rootShell === undefined ? "unknown" : statusFromShell(rootShell);
+  add(
+    nodeOf({
+      id: rootId,
+      parentId: null,
+      kind: "root",
+      title: nonEmpty(rootShell?.title) ?? rootThreadId,
+      status: rootStatus,
+      ...(rootShell === undefined ? {} : shellFields(rootShell, rootStatus)),
+      ref: {
+        environmentId,
+        threadId: rootThreadId,
+        hostThreadId: rootThreadId,
+        subagentId: null,
+        runId: rootShell?.latestRun?.runId ?? null,
+      },
+    }),
+    parseMs(rootShell?.createdAt),
+  );
+
+  const addRecord = (record: OrchestrationV2Subagent) => {
+    const runtime = runtimeById.get(record.id);
+    if (runtime === undefined) return;
+    const shell = record.childThreadId === null ? undefined : shellsById.get(record.childThreadId);
+    const status = shell === undefined ? statusFromRecord(runtime.status) : statusFromShell(shell);
+    const fromShell = shell === undefined ? undefined : shellFields(shell, status);
+    const startedAtMs = parseMs(runtime.startedAt) ?? fromShell?.startedAtMs ?? null;
+    add(
+      nodeOf({
+        id: `s:${record.id}`,
+        parentId: parentNodeOf(record.threadId),
+        kind:
+          record.workflow !== undefined
+            ? "workflow"
+            : record.origin === "app_owned"
+              ? "delegated"
+              : "subagent",
+        title: nonEmpty(runtime.title) ?? nonEmpty(shell?.title) ?? record.id,
+        status,
+        model: nonEmpty(record.executedModel) ?? nonEmpty(record.model) ?? fromShell?.model ?? null,
+        startedAtMs,
+        endedAtMs: isTerminalView(status)
+          ? (parseMs(runtime.completedAt) ?? fromShell?.endedAtMs ?? null)
+          : null,
+        needs: fromShell?.needs ?? null,
+        tokens: runtime.usage?.totalTokens ?? null,
+        toolCalls: runtime.usage?.toolUses ?? null,
+        progressText: nonEmpty(record.progress),
+        ref: {
+          environmentId,
+          threadId: record.childThreadId,
+          hostThreadId: record.threadId,
+          subagentId: record.id,
+          runId: record.runId ?? shell?.latestRun?.runId ?? null,
+        },
+      }),
+      shell === undefined ? parseMs(runtime.firstSeenAt) : parseMs(shell.createdAt),
+    );
+    for (const member of membersOf.get(record.id) ?? []) {
+      if (member.agentIndex === null) continue;
+      const memberShell =
+        member.childThreadId === null
+          ? undefined
+          : shellsById.get(ThreadId.make(member.childThreadId));
+      const memberStatus =
+        memberShell === undefined ? statusFromRecord(member.status) : statusFromShell(memberShell);
+      const memberFromShell =
+        memberShell === undefined ? undefined : shellFields(memberShell, memberStatus);
+      const phaseIndex = member.phaseIndex;
+      add(
+        nodeOf({
+          id: `w:${record.id}:${member.agentIndex}`,
+          parentId: `s:${record.id}`,
+          kind: "workflow_agent",
+          title: nonEmpty(member.title) ?? `${member.agentIndex}`,
+          status: memberStatus,
+          model: nonEmpty(member.model) ?? memberFromShell?.model ?? null,
+          startedAtMs: parseMs(member.startedAt) ?? memberFromShell?.startedAtMs ?? null,
+          endedAtMs: isTerminalView(memberStatus)
+            ? (parseMs(member.completedAt) ?? memberFromShell?.endedAtMs ?? null)
+            : null,
+          needs: memberFromShell?.needs ?? null,
+          tokens: member.usage?.totalTokens ?? null,
+          toolCalls: member.usage?.toolUses ?? null,
+          phase:
+            phaseIndex === null
+              ? null
+              : {
+                  index: phaseIndex,
+                  title:
+                    nonEmpty(member.phaseTitle) ??
+                    nonEmpty(runtime.phases.find((phase) => phase.index === phaseIndex)?.title),
+                },
+          attempt: member.attempt,
+          ref: {
+            environmentId,
+            threadId: member.childThreadId === null ? null : ThreadId.make(member.childThreadId),
+            hostThreadId: record.threadId,
+            subagentId: record.id,
+            runId: record.runId ?? memberShell?.latestRun?.runId ?? null,
+          },
+        }),
+        parseMs(member.firstSeenAt),
+      );
+    }
+  };
+  records.forEach(addRecord);
+
+  for (const shell of descendantShells) {
+    if (threadNodeId.get(shell.id) !== `t:${shell.id}`) continue;
+    const status = statusFromShell(shell);
+    add(
+      nodeOf({
+        id: `t:${shell.id}`,
+        parentId: parentNodeOf(shell.lineage.parentThreadId),
+        kind: "thread",
+        title: nonEmpty(shell.title) ?? shell.id,
+        status,
+        ...shellFields(shell, status),
+        ref: {
+          environmentId,
+          threadId: shell.id,
+          hostThreadId: shell.id,
+          subagentId: null,
+          runId: shell.latestRun?.runId ?? null,
+        },
+      }),
+      parseMs(shell.createdAt),
+    );
+  }
+
+  const hosts = [...(rootShell === undefined ? [] : [rootShell]), ...descendantShells];
+  for (const shell of hosts) {
+    for (const task of shell.pendingBackgroundTasks) {
+      if (task.kind === "subagent") continue;
+      add(
+        nodeOf({
+          id: `b:${shell.id}:${task.taskId}`,
+          parentId: parentNodeOf(shell.id),
+          kind: "background",
+          title: nonEmpty(task.description) ?? task.kind,
+          status: "working",
+          ref: {
+            environmentId,
+            threadId: null,
+            hostThreadId: shell.id,
+            subagentId: null,
+            runId: task.runId ?? null,
+          },
+        }),
+        null,
+      );
+    }
+  }
+
+  const nodes = new Map<string, AgentRunNode>();
+  const createdOf = new Map<string, number | null>();
+  for (const { node, createdMs } of drafts) {
+    if (nodes.has(node.id)) continue;
+    nodes.set(node.id, node);
+    createdOf.set(node.id, createdMs);
+  }
+
+  const byArrival = (a: AgentRunNode, b: AgentRunNode) => {
+    const key = (x: number | null) => x ?? Number.POSITIVE_INFINITY;
+    return (
+      Math.sign(key(a.startedAtMs) - key(b.startedAtMs)) ||
+      Math.sign(key(createdOf.get(a.id) ?? null) - key(createdOf.get(b.id) ?? null)) ||
+      a.id.localeCompare(b.id, undefined, { numeric: true })
+    );
+  };
+  const children = new Map<string, AgentRunNode[]>();
+  for (const node of nodes.values()) {
+    if (node.parentId === null) continue;
+    const parentId = nodes.has(node.parentId) ? node.parentId : rootId;
+    const list = children.get(parentId);
+    if (list === undefined) children.set(parentId, [node]);
+    else list.push(node);
+  }
+  const childrenOf = new Map<string, ReadonlyArray<string>>(
+    [...children].map(([parentId, list]) => [parentId, list.toSorted(byArrival).map((n) => n.id)]),
+  );
+
+  const kinds = new Set([...nodes.values()].map((node) => node.kind));
+  const modes: AgentRunMode[] = [
+    ...(rootShell?.goal != null ? (["goal"] as const) : []),
+    ...(kinds.has("subagent") || kinds.has("delegated") ? (["subagents"] as const) : []),
+    ...(kinds.has("workflow") ? (["workflow"] as const) : []),
+  ];
+
+  const omitted = (threadId: ThreadId | null | undefined) =>
+    threadId !== null && threadId !== undefined && !shellsById.has(threadId);
+  const mayHaveMore = records.some(
+    (record) =>
+      omitted(record.childThreadId) ||
+      (record.workflow?.agents ?? []).some((agent) => omitted(agent.childThreadId)),
+  );
+
+  const rootCreatedMs = parseMs(rootShell?.createdAt);
+  const unlinked: AgentRunNode[] = [];
+  if (rootShell !== undefined && rootCreatedMs !== null) {
+    for (const shell of shellsById.values()) {
+      if (
+        shell.id === rootThreadId ||
+        shell.projectId !== rootShell.projectId ||
+        shell.lineage.parentThreadId !== null ||
+        shell.archivedAt !== null ||
+        shell.source.createdBy !== "agent" ||
+        shell.source.creationSource !== "mcp" ||
+        (parseMs(shell.createdAt) ?? Number.NEGATIVE_INFINITY) < rootCreatedMs
+      ) {
+        continue;
+      }
+      const status = statusFromShell(shell);
+      unlinked.push(
+        nodeOf({
+          id: `t:${shell.id}`,
+          parentId: null,
+          kind: "thread",
+          title: nonEmpty(shell.title) ?? shell.id,
+          status,
+          ...shellFields(shell, status),
+          ref: {
+            environmentId,
+            threadId: shell.id,
+            hostThreadId: shell.id,
+            subagentId: null,
+            runId: shell.latestRun?.runId ?? null,
+          },
+        }),
+      );
+    }
+    unlinked.sort(byArrival);
+  }
+
+  // A workflow's own total already includes its agents, so it counts only when none of them report.
+  let tokensKnown = 0;
+  let tokensReporting = 0;
+  const counts = { launched: 0, working: 0, needsYou: 0, failed: 0, done: 0 };
+  for (const node of nodes.values()) {
+    if (node.id === rootId) continue;
+    counts.launched += 1;
+    if (node.status === "working" || node.status === "preparing") counts.working += 1;
+    else if (node.status === "needs_you") counts.needsYou += 1;
+    else if (node.status === "failed") counts.failed += 1;
+    else if (node.status === "done") counts.done += 1;
+    const coveredByAgents =
+      node.kind === "workflow" &&
+      (childrenOf.get(node.id) ?? []).some((id) => nodes.get(id)?.tokens != null);
+    if (node.tokens !== null && !coveredByAgents) {
+      tokensKnown += node.tokens;
+      tokensReporting += 1;
+    }
+  }
+
+  return {
+    rootId,
+    nodes,
+    childrenOf,
+    modes,
+    goal: rootShell?.goal ?? null,
+    unlinked,
+    mayHaveMore,
+    counts: { ...counts, tokensKnown, tokensReporting },
+  };
+}
