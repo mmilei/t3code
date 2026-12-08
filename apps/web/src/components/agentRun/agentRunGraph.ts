@@ -86,6 +86,21 @@ function statusFromShell(shell: EnvironmentThreadShell): AgentRunStatus {
   }
 }
 
+// A native subagent's shell reads "ready" while its record is still running, so the record wins
+// whenever the shell has nothing more specific to say.
+function statusOf(
+  shell: EnvironmentThreadShell | undefined,
+  record: RuntimeSubagentStatus,
+): AgentRunStatus {
+  const fromRecord = statusFromRecord(record);
+  if (shell === undefined) return fromRecord;
+  const fromShell = statusFromShell(shell);
+  const shellIsVague = isTerminalView(fromShell) || fromShell === "idle" || fromShell === "unknown";
+  return shellIsVague && (fromRecord === "working" || fromRecord === "queued")
+    ? fromRecord
+    : fromShell;
+}
+
 function needsFromShell(shell: EnvironmentThreadShell, status: AgentRunStatus): Needs {
   if (status !== "needs_you" && status !== "asks_coordinator") return null;
   const request = shell.source.pendingRuntimeRequest;
@@ -221,7 +236,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
     const runtime = runtimeById.get(record.id);
     if (runtime === undefined) return;
     const shell = record.childThreadId === null ? undefined : shellsById.get(record.childThreadId);
-    const status = shell === undefined ? statusFromRecord(runtime.status) : statusFromShell(shell);
+    const status = statusOf(shell, runtime.status);
     const fromShell = shell === undefined ? undefined : shellFields(shell, status);
     const startedAtMs = parseMs(runtime.startedAt) ?? fromShell?.startedAtMs ?? null;
     add(
@@ -261,8 +276,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
         member.childThreadId === null
           ? undefined
           : shellsById.get(ThreadId.make(member.childThreadId));
-      const memberStatus =
-        memberShell === undefined ? statusFromRecord(member.status) : statusFromShell(memberShell);
+      const memberStatus = statusOf(memberShell, member.status);
       const memberFromShell =
         memberShell === undefined ? undefined : shellFields(memberShell, memberStatus);
       const phaseIndex = member.phaseIndex;
@@ -437,10 +451,10 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
   let tokensReporting = 0;
   const counts = { launched: 0, working: 0, needsYou: 0, failed: 0, done: 0 };
   for (const node of nodes.values()) {
+    if (node.status === "needs_you") counts.needsYou += 1;
     if (node.id === rootId) continue;
     counts.launched += 1;
     if (node.status === "working" || node.status === "preparing") counts.working += 1;
-    else if (node.status === "needs_you") counts.needsYou += 1;
     else if (node.status === "failed") counts.failed += 1;
     else if (node.status === "done") counts.done += 1;
     const coveredByAgents =

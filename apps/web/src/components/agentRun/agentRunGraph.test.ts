@@ -152,7 +152,7 @@ describe("buildAgentRunGraph", () => {
       needs: { kind: "approval" },
     });
     expect(graph.modes).toEqual(["subagents"]);
-    expect(graph.counts).toMatchObject({ launched: 3, needsYou: 1 });
+    expect(graph.counts).toMatchObject({ launched: 3, needsYou: 2 });
   });
 
   it("a delegated child's question goes to the coordinator unless it is user-only", () => {

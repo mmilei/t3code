@@ -412,7 +412,12 @@ export default function AgentRunPanel({ threadRef, visible }: AgentRunPanelProps
             {view === "lanes" ? (
               <AgentLanes graph={graph} selectedId={selectedId} onSelect={setSelectedId} />
             ) : (
-              <AgentFlow graph={graph} selectedId={selectedId} onSelect={setSelectedId} />
+              <>
+                <AgentFlow graph={graph} selectedId={selectedId} onSelect={setSelectedId} />
+                <div className="hidden border-t border-border @[900px]:block">
+                  <AgentLanes graph={graph} selectedId={selectedId} onSelect={setSelectedId} />
+                </div>
+              </>
             )}
             {loadMoreNode}
             <UnlinkedSection nodes={graph.unlinked} panelRef={threadRef} />
