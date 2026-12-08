@@ -180,10 +180,25 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
     else list.push(runtime);
   }
 
+  // A delegate that is sent more work keeps its thread and gets a new record each time, so the
+  // thread's live state belongs to its newest record only.
+  const newestRecordOf = new Map<ThreadId, OrchestrationV2Subagent>();
+  for (const record of records) {
+    if (record.childThreadId === null) continue;
+    const newest = newestRecordOf.get(record.childThreadId);
+    if (
+      newest === undefined ||
+      (parseMs(record.startedAt) ?? 0) >= (parseMs(newest.startedAt) ?? 0)
+    )
+      newestRecordOf.set(record.childThreadId, record);
+  }
+
   // thread id -> id of the node that stands for it
   const threadNodeId = new Map<ThreadId, string>([[rootThreadId, rootId]]);
-  for (const record of records) {
+  for (const record of newestRecordOf.values()) {
     if (record.childThreadId !== null) threadNodeId.set(record.childThreadId, `s:${record.id}`);
+  }
+  for (const record of records) {
     for (const member of membersOf.get(record.id) ?? []) {
       if (member.childThreadId !== null && member.agentIndex !== null) {
         threadNodeId.set(
@@ -235,7 +250,11 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
   const addRecord = (record: OrchestrationV2Subagent) => {
     const runtime = runtimeById.get(record.id);
     if (runtime === undefined) return;
-    const shell = record.childThreadId === null ? undefined : shellsById.get(record.childThreadId);
+    const thread = record.childThreadId === null ? undefined : shellsById.get(record.childThreadId);
+    const shell =
+      record.childThreadId !== null && newestRecordOf.get(record.childThreadId) === record
+        ? thread
+        : undefined;
     const status = statusOf(shell, runtime.status);
     const fromShell = shell === undefined ? undefined : shellFields(shell, status);
     const startedAtMs = parseMs(runtime.startedAt) ?? fromShell?.startedAtMs ?? null;
@@ -249,7 +268,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
             : record.origin === "app_owned"
               ? "delegated"
               : "subagent",
-        title: nonEmpty(runtime.title) ?? nonEmpty(shell?.title) ?? record.id,
+        title: nonEmpty(runtime.title) ?? nonEmpty(thread?.title) ?? record.id,
         status,
         model: nonEmpty(record.executedModel) ?? nonEmpty(record.model) ?? fromShell?.model ?? null,
         startedAtMs,
@@ -268,7 +287,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
           runId: record.runId ?? shell?.latestRun?.runId ?? null,
         },
       }),
-      shell === undefined ? parseMs(runtime.firstSeenAt) : parseMs(shell.createdAt),
+      thread === undefined ? parseMs(runtime.firstSeenAt) : parseMs(thread.createdAt),
     );
     for (const member of membersOf.get(record.id) ?? []) {
       if (member.agentIndex === null) continue;

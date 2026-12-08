@@ -178,6 +178,28 @@ describe("buildAgentRunGraph", () => {
     });
   });
 
+  it("a delegate sent more work: only its newest record follows the thread", () => {
+    const graph = buildAgentRunGraph({
+      root: rootRef,
+      shells: [shell("root"), child("d1")],
+      rootSubagents: [
+        record("old", {
+          origin: "app_owned",
+          status: "completed",
+          childThreadId: ThreadId.make("d1"),
+          completedAt: at("2026-12-08T10:05:00.000Z"),
+        }),
+        record("new", {
+          origin: "app_owned",
+          childThreadId: ThreadId.make("d1"),
+          startedAt: at("2026-12-08T11:00:00.000Z"),
+        }),
+      ],
+    });
+    expect(graph.nodes.get("s:old")?.status).toBe("done");
+    expect(graph.nodes.get("s:new")?.status).toBe("working");
+  });
+
   it("a workflow hangs its agents off the coordinator with phase and attempt", () => {
     const graph = buildAgentRunGraph({
       root: rootRef,
