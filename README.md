@@ -15,7 +15,7 @@ The second change is only needed to produce that build on Windows. The third is 
 | Commit                                                                | File                                                         | Change                                                                                                                                                                                                                                             |
 | --------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `chore(local): telemetry off by default and no telemetry destination` | `apps/server/src/telemetry/AnalyticsService.ts`              | Default `enabledByDefault` set to `false` (covers both startup and shell-consent fallback). Default `T3CODE_TELEMETRY_KEY` emptied, default `T3CODE_TELEMETRY_HOST` changed from `https://ingest.t3.codes` to `http://127.0.0.1:9` (discard port). |
-| `chore(local): raise Windows payload file guard for local build`      | `scripts/build-desktop-artifact.ts`                          | `WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT` raised from `80` to `120`.                                                                                                                                                                                   |
+| `chore(local): raise Windows payload file guard for local build`      | `scripts/build-desktop-artifact.ts`                          | `WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT` raised from `80` to `160`.                                                                                                                                                                                   |
 | `chore(local): keep idle agent sessions alive for 60 minutes`         | `apps/server/src/orchestration-v2/ProviderSessionManager.ts` | `DEFAULT_IDLE_TIMEOUT_MS` raised from 2 minutes to 60, so an idle agent process is not stopped and restarted between messages. Costs memory: every thread used in the last hour keeps its process.                                                 |
 
 ### Telemetry
@@ -30,7 +30,7 @@ All three are still regular config defaults: setting `T3CODE_TELEMETRY_ENABLED`,
 
 ### Windows build guard
 
-The desktop build script checks that the packaged Windows server payload stays under a file-count limit. A local Windows build crossed upstream's limit of 80 files and the build stopped there. Raising it to 120 lets the local artifact build; nothing else in packaging changes.
+The desktop build script checks that the packaged Windows server payload stays under a file-count limit. A local Windows build crossed upstream's limit of 80 files and the build stopped there. Raising it to 160 lets the local artifact build; nothing else in packaging changes.
 
 ## How to build
 
