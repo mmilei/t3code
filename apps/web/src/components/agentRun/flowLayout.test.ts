@@ -35,6 +35,7 @@ function node(
     phase: null,
     attempt: null,
     progressText: null,
+    lastToolName: null,
     ref: { environmentId, threadId, hostThreadId: threadId, subagentId: null, runId: null },
     ...overrides,
   };

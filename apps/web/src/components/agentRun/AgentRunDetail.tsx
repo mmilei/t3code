@@ -94,7 +94,7 @@ function RunningNow({ node }: { readonly node: AgentRunNode }) {
   const projection = useQuietThreadProjection(
     threadId === null ? null : scopeThreadRef(environmentId, threadId),
   )?.projection;
-  const label = projection ? runningItemLabel(projection.turnItems) : null;
+  const label = node.lastToolName ?? (projection ? runningItemLabel(projection.turnItems) : null);
   if (label === null) return null;
   return (
     <Field label={gt`Running now`}>

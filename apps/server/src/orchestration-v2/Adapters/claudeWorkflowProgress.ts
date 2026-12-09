@@ -1,4 +1,5 @@
 import type {
+  OrchestrationV2Subagent,
   OrchestrationV2SubagentWorkflow,
   OrchestrationV2WorkflowAgent,
   OrchestrationV2WorkflowPhase,
@@ -118,6 +119,18 @@ function parseClaudeWorkflowProgress(message: unknown): {
     }
   }
   return phases.length === 0 && agents.length === 0 ? null : { phases, agents };
+}
+
+/** Cumulative usage reported by a task_progress or task_notification frame; undefined when absent. */
+export function parseClaudeSubagentUsage(message: unknown): OrchestrationV2Subagent["usage"] {
+  const reported = field(message, "usage");
+  const totalTokens = count(field(reported, "total_tokens"));
+  if (totalTokens === undefined) return undefined;
+  return {
+    totalTokens,
+    ...optional("toolUses", count(field(reported, "tool_uses"))),
+    ...optional("durationMs", count(field(reported, "duration_ms"))),
+  };
 }
 
 /** Returns undefined without workflow evidence; progress frames omit task_type and ordinary subagents also emit usage. */

@@ -28,8 +28,8 @@ export interface SubagentUsage {
   readonly cachedInputTokens?: number;
   readonly outputTokens?: number;
   readonly reasoningOutputTokens?: number;
-  readonly toolUses?: number;
-  readonly durationMs?: number;
+  readonly toolUses?: number | undefined;
+  readonly durationMs?: number | undefined;
 }
 
 export interface SubagentActivityEntry {
@@ -225,6 +225,8 @@ export function projectedSubagentsToRuntime(
     readonly model: string | null;
     readonly status: OrchestrationV2Subagent["status"];
     readonly progress?: string | undefined;
+    readonly usage?: OrchestrationV2Subagent["usage"];
+    readonly lastToolName?: string | undefined;
     readonly childThreadId?: string | null | undefined;
     readonly workflow?: OrchestrationV2SubagentWorkflow | undefined;
     readonly result: string | null;
@@ -248,9 +250,9 @@ export function projectedSubagentsToRuntime(
       effort: null,
       status: subagent.status,
       activationCount: 1,
-      usage: workflow === undefined ? null : workflowUsage(workflow),
+      usage: workflow === undefined ? (subagent.usage ?? null) : workflowUsage(workflow),
       progress: subagent.progress ?? null,
-      lastToolName: null,
+      lastToolName: subagent.lastToolName ?? null,
       result: subagent.result,
       error: subagent.status === "failed" ? (subagent.result ?? null) : null,
       outputFile: null,

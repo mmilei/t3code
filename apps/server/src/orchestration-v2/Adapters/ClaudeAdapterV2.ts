@@ -23,6 +23,7 @@ import {
   CLAUDE_WORKFLOW_TASK_TYPE,
   hasClaudeWorkflowSnapshot,
   mergeClaudeWorkflowProgress,
+  parseClaudeSubagentUsage,
   parseClaudeWorkflowRunHandles,
 } from "./claudeWorkflowProgress.ts";
 
@@ -9343,6 +9344,10 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             workflow === undefined
               ? undefined
               : withWorkflowMemberThreadIds(workflow, childThreadId);
+          const usage =
+            workflow === undefined ? parseClaudeSubagentUsage(input.workflowFrame) : undefined;
+          const lastToolName =
+            workflow === undefined ? text(field(input.workflowFrame, "last_tool_name")) : undefined;
           // Unstated effort stays unknown until the transcript reports it: a custom agent definition may override the owner's.
           // Read it before the settle: a run stops consuming events once its subagents settle.
           const effort =
@@ -9403,6 +9408,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 }
               : {}),
             ...(input.progress === undefined ? {} : { progress: input.progress }),
+            ...(usage === undefined ? {} : { usage }),
+            ...(input.status !== "running"
+              ? { lastToolName: undefined }
+              : lastToolName === undefined
+                ? {}
+                : { lastToolName }),
             ...(workflowWithThreads === undefined ? {} : { workflow: workflowWithThreads }),
             ...(input.result === undefined ? {} : { result: input.result }),
             ...(isReopen ? { startedAt: now } : {}),
@@ -13249,7 +13260,9 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               (yield* Ref.get(sessionSubagentsByTaskId)).get(message.task_id)?.task.workflow !==
               undefined;
             if (
-              (carriesWorkflowTelemetry || (progress.length > 0 && !isWorkflowCoordinator)) &&
+              (carriesWorkflowTelemetry ||
+                ((progress.length > 0 || parseClaudeSubagentUsage(message) !== undefined) &&
+                  !isWorkflowCoordinator)) &&
               !context.ignoredTaskIds.has(message.task_id) &&
               !isBackgroundTask
             ) {

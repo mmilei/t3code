@@ -133,6 +133,7 @@ const nodeOf = (
   phase: null,
   attempt: null,
   progressText: null,
+  lastToolName: null,
   runs: [],
   ...fields,
 });
@@ -301,6 +302,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
           ? usages.reduce((sum, usage) => sum + (usage.toolUses ?? 0), 0)
           : null,
         progressText: nonEmpty(record.progress),
+        lastToolName: runtime.lastToolName,
         runs: runs.length > 1 ? runs : [],
         ref: {
           environmentId,

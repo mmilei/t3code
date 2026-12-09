@@ -1151,6 +1151,14 @@ export const OrchestrationV2Subagent = Schema.Struct({
     "interrupted",
   ]),
   progress: Schema.optional(Schema.String),
+  usage: Schema.optional(
+    Schema.Struct({
+      totalTokens: NonNegativeInt,
+      toolUses: Schema.optional(NonNegativeInt),
+      durationMs: Schema.optional(NonNegativeInt),
+    }),
+  ),
+  lastToolName: Schema.optional(TrimmedNonEmptyString),
   workflow: Schema.optional(OrchestrationV2SubagentWorkflow),
   result: Schema.NullOr(Schema.String),
   startedAt: Schema.NullOr(Schema.DateTimeUtc),

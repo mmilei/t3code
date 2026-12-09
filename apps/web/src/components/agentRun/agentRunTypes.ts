@@ -71,6 +71,7 @@ export interface AgentRunNode {
   readonly attempt: number | null;
   /** Subagent.progress (texto que manda el proveedor) */
   readonly progressText: string | null;
+  readonly lastToolName: string | null;
   /** oldest first; empty unless the agent was sent work more than once */
   readonly runs: ReadonlyArray<AgentRunRun>;
   readonly ref: {

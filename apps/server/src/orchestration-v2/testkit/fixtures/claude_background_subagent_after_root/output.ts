@@ -140,6 +140,17 @@ export function assertClaudeBackgroundSubagentAfterRootOutput(
         event.payload.progress === progress,
     );
   }
+  assertStoredWhileIdle(
+    "subagent running usage and current tool",
+    (event) =>
+      event.type === "subagent.updated" &&
+      event.payload.id === subagent.id &&
+      event.payload.status === "running" &&
+      event.payload.usage?.totalTokens === 44_087 &&
+      event.payload.lastToolName === "Bash",
+  );
+  assert.deepEqual(subagent.usage, { totalTokens: 45_352, toolUses: 2, durationMs: 12_963 });
+  assert.isUndefined(subagent.lastToolName);
   assert.isFalse(
     result.domainEvents
       .slice(continuationStartIndex)

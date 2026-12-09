@@ -53,6 +53,14 @@ const groupsOf = (subagents: ReadonlyArray<ProjectedSubagent>) =>
   deriveWorkflowGroups(projectedSubagentsToRuntime(subagents));
 
 describe("projectedSubagentsToRuntime workflow expansion", () => {
+  it("reads a plain subagent's usage and current tool from its record", () => {
+    const [runtime] = projectedSubagentsToRuntime([
+      subagent({ usage: { totalTokens: 44_087, toolUses: 1 }, lastToolName: "Bash" }),
+    ]);
+    expect(runtime?.usage).toEqual({ totalTokens: 44_087, toolUses: 1 });
+    expect(runtime?.lastToolName).toBe("Bash");
+  });
+
   it("uses a settled member's wall-clock completion separately from its execution duration", () => {
     const [, settled] = projectedSubagentsToRuntime([
       subagent({
