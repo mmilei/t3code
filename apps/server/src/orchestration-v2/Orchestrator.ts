@@ -16813,6 +16813,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const parentTurnItem = parentTask.turnItems.find(
         (candidate) => candidate.type === "subagent" && candidate.subagentId === task.id,
       );
+      const reportedUsage = childProjection.providerTurns.flatMap((turn) => {
+        const { inputTokens, outputTokens } = turn.turnTokenUsage ?? {};
+        return inputTokens === undefined && outputTokens === undefined
+          ? []
+          : [(inputTokens ?? 0) + (outputTokens ?? 0)];
+      });
       const updatedTask: OrchestrationV2Subagent = {
         ...task,
         providerThreadId: childRun.providerThreadId,
@@ -16820,6 +16826,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         result: result.text,
         completedAt: now,
         updatedAt: now,
+        ...(reportedUsage.length === 0
+          ? {}
+          : { usage: { totalTokens: reportedUsage.reduce((sum, tokens) => sum + tokens, 0) } }),
         // The cancelling parent gets no wake, and the task records the run it settled from.
         ...(cancelled
           ? {

@@ -19,6 +19,7 @@ import {
   ProviderInstanceId,
   ProviderSessionId,
   ProviderThreadId,
+  ProviderTurnId,
   RunId,
   RuntimeRequestId,
   ThreadId,
@@ -501,10 +502,40 @@ it.layer(layerTest)("delegated completion delivery repairs", (it) => {
         assert.equal(newer.runs.at(-1)?.status, "starting");
 
         const childThreadId = delegated.childThreadId!;
-        const childRun = (yield* orchestrator.getThreadProjection(childThreadId)).runs[0]!;
+        const childProjection = yield* orchestrator.getThreadProjection(childThreadId);
+        const childRun = childProjection.runs[0]!;
+        const childAttempt = childProjection.attempts.find(
+          (attempt) => attempt.id === childRun.activeAttemptId,
+        )!;
         const afterSequence = yield* sink.latestSequence();
         yield* sink.write({
           events: [
+            {
+              id: EventId.make("event:stop-wake-child-turn"),
+              type: "provider-turn.updated" as const,
+              threadId: childThreadId,
+              runId: childRun.id,
+              providerInstanceId: modelSelection.instanceId,
+              occurredAt: now,
+              payload: {
+                id: ProviderTurnId.make("stop-wake-child-turn"),
+                providerThreadId: childAttempt.providerThreadId,
+                nodeId: childAttempt.rootNodeId,
+                runAttemptId: childAttempt.id,
+                nativeTurnRef: null,
+                ordinal: 1,
+                status: "completed" as const,
+                startedAt: now,
+                completedAt: now,
+                turnTokenUsage: {
+                  usageScope: "main_agent" as const,
+                  usageStatus: "complete" as const,
+                  hasSubagents: false,
+                  inputTokens: 1_000,
+                  outputTokens: 234,
+                },
+              },
+            },
             {
               ...runEvent({
                 threadId: childThreadId,
@@ -530,6 +561,7 @@ it.layer(layerTest)("delegated completion delivery repairs", (it) => {
         const finished = yield* orchestrator.getThreadProjection(threadId);
         const lateTask = finished.subagents.find((task) => task.id === delegated.id)!;
         assert.equal(lateTask.status, "completed");
+        assert.deepEqual(lateTask.usage, { totalTokens: 1_234 });
         assert.isNotNull(lateTask.result);
         assert.equal(lateTask.completionDelivery?.state, "disposed");
         assert.deepEqual(finished.runs, newer.runs);
