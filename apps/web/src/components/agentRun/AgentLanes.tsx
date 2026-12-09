@@ -1,10 +1,11 @@
 import { secondTick } from "@t3tools/client-runtime/clock";
-import { ChevronRightIcon, RotateCcwIcon, XIcon } from "lucide-react";
+import { ChevronRightIcon, FoldHorizontalIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { part, plural, useGT, useMessages } from "gt-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { Toggle } from "../ui/toggle";
 import { tickTextContent } from "~/lib/tickTextContent";
 import {
   AGENT_RUN_GROUP_ORDER,
@@ -18,13 +19,16 @@ import {
   isActiveAgentStatus,
 } from "./agentRunStatus";
 import type { AgentRunGraph, AgentRunNode, AgentRunStatus } from "./agentRunTypes";
+import { buildTimeScale, type TimeGap, type TimeSpan } from "./timeScale";
 
+const clockTime = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const MIN_SPAN_MS = 60_000;
 const INDENT_PX = 18;
 const TICK_FRACTIONS = [0.25, 0.5, 0.75] as const;
 
 type LaneRow =
   | { readonly type: "node"; readonly id: string; readonly depth: number }
+  | { readonly type: "run"; readonly id: string; readonly index: number; readonly depth: number }
   | {
       readonly type: "group";
       readonly status: AgentRunStatus;
@@ -55,6 +59,11 @@ function buildRows(
     const node = graph.nodes.get(id);
     if (!node) return;
     rows.push({ type: "node", id, depth });
+    if (node.runs.length > 0 && isOpen(`r:${id}`, false)) {
+      for (let index = node.runs.length - 1; index >= 0; index -= 1) {
+        rows.push({ type: "run", id, index, depth: depth + 1 });
+      }
+    }
     const kids = existing(graph.childrenOf.get(id) ?? []);
     if (kids.length > 0 && isOpen(`n:${id}`, node.status !== "done")) emit(kids, depth + 1, id);
   };
@@ -98,18 +107,33 @@ function buildRows(
   return rows;
 }
 
-function axisOf(graph: AgentRunGraph) {
+/** The orchestrator runs the whole time, so only what it launched says where the idle stretches are. */
+function axisOf(graph: AgentRunGraph, sinceMs: number | null) {
   let startMs: number | null = null;
   let endMs: number | null = null;
   let live = false;
+  const spans: TimeSpan[] = [];
   for (const node of graph.nodes.values()) {
     if (node.startedAtMs !== null) {
       startMs = startMs === null ? node.startedAtMs : Math.min(startMs, node.startedAtMs);
       endMs = Math.max(endMs ?? 0, node.endedAtMs ?? node.startedAtMs);
     }
     if (isActiveAgentStatus(node.status)) live = true;
+    if (node.id === graph.rootId) continue;
+    for (const item of node.runs.length > 0 ? node.runs : [node]) {
+      if (item.startedAtMs === null) continue;
+      const open = item.endedAtMs === null && isActiveAgentStatus(item.status);
+      spans.push([item.startedAtMs, open ? null : (item.endedAtMs ?? item.startedAtMs)]);
+    }
   }
-  return { startMs, endMs, live };
+  if (startMs !== null && sinceMs !== null) startMs = Math.max(startMs, sinceMs);
+  const from = startMs ?? 0;
+  return {
+    startMs,
+    endMs,
+    live,
+    spans: spans.map(([start, end]): TimeSpan => [Math.max(start, from), end]),
+  };
 }
 
 const barStyle = (from: number, to: number | null): CSSProperties => ({
@@ -181,11 +205,15 @@ function Bar({
   );
 }
 
-function LaneBar({ node, startMs }: { readonly node: AgentRunNode; readonly startMs: number }) {
+type BarItem = Pick<AgentRunNode, "status" | "startedAtMs" | "endedAtMs"> & {
+  readonly needs?: AgentRunNode["needs"];
+};
+
+function LaneBar({ node, at }: { readonly node: BarItem; readonly at: (ms: number) => number }) {
   const start = node.startedAtMs;
   if (start === null) return null;
-  const from = start - startMs;
-  const to = node.endedAtMs === null ? null : node.endedAtMs - startMs;
+  const from = at(start);
+  const to = node.endedAtMs === null ? null : at(node.endedAtMs);
   const open = to === null && isActiveAgentStatus(node.status);
   if (to === null && !open) {
     return (
@@ -198,7 +226,7 @@ function LaneBar({ node, startMs }: { readonly node: AgentRunNode; readonly star
   }
   const waitingFrom = node.status === "needs_you" ? (node.needs?.sinceMs ?? null) : null;
   if (waitingFrom !== null && waitingFrom > start) {
-    const split = waitingFrom - startMs;
+    const split = at(waitingFrom);
     return (
       <>
         <Bar look={{ className: "bg-info" }} style={barStyle(from, split)} />
@@ -266,24 +294,33 @@ function LaneCell({ children }: { readonly children?: ReactNode }) {
 
 export function AgentLanes({
   graph,
+  sinceMs = null,
   selectedId,
   onSelect,
 }: {
   readonly graph: AgentRunGraph;
+  /** start of the time window, or null for the whole run */
+  readonly sinceMs?: number | null;
   readonly selectedId: string | null;
   readonly onSelect: (id: string) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
   const [openState, setOpenState] = useState<Readonly<Record<string, boolean>>>({});
+  const [foldIdle, setFoldIdle] = useState(true);
   const isOpen = (key: string, defaultOpen: boolean) => openState[key] ?? defaultOpen;
   const toggle = (key: string, defaultOpen: boolean) =>
     setOpenState((current) => ({ ...current, [key]: !(current[key] ?? defaultOpen) }));
 
   const rows = buildRows(graph, isOpen);
-  const { startMs, endMs, live } = axisOf(graph);
-  const spanAt = (nowMs: number) =>
-    Math.max((live ? nowMs : (endMs ?? 0)) - (startMs ?? 0), MIN_SPAN_MS);
+  const { startMs, endMs, live, spans } = axisOf(graph, sinceMs);
+  const folded = buildTimeScale(startMs ?? 0, spans, true);
+  const scale = foldIdle ? folded : buildTimeScale(startMs ?? 0, spans, false);
+  const at = (ms: number) => scale.toScale(Math.max(ms, scale.startMs));
+  const spanAt = (nowMs: number) => Math.max(at(live ? nowMs : (endMs ?? 0)), MIN_SPAN_MS);
+  const labelledGaps = new Set(
+    scale.gaps.toSorted((a, b) => b.endMs - b.startMs - (a.endMs - a.startMs)).slice(0, 1),
+  );
   const writeSpan = (node: HTMLElement | null) => {
     if (!node || startMs === null) return;
     const write = () => node.style.setProperty("--agent-span", String(spanAt(Date.now())));
@@ -350,6 +387,24 @@ export function AgentLanes({
               {node.attempt}
             </SharedTooltipTrigger>
           ) : null}
+          {node.runs.length > 0 ? (
+            <SharedTooltipTrigger
+              label={runsLabel(node)}
+              render={
+                <button
+                  type="button"
+                  aria-expanded={isOpen(`r:${id}`, false)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    toggle(`r:${id}`, false);
+                  }}
+                  className="inline-flex h-4 shrink-0 cursor-pointer items-center rounded-sm bg-muted px-1 text-3xs font-medium text-muted-foreground tabular-nums outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                />
+              }
+            >
+              ×{node.runs.length}
+            </SharedTooltipTrigger>
+          ) : null}
           {node.model !== null ? (
             <span className="hidden h-4 max-w-28 shrink-0 items-center truncate rounded-sm bg-muted px-1 font-mono text-3xs text-muted-foreground @[900px]:inline-flex">
               {node.model}
@@ -357,7 +412,50 @@ export function AgentLanes({
           ) : null}
           <AgentRunStatusBadge status={node.status} {...timing} />
         </div>
-        <LaneCell>{startMs === null ? null : <LaneBar node={node} startMs={startMs} />}</LaneCell>
+        <LaneCell>
+          {startMs === null ? null : node.runs.length > 0 ? (
+            node.runs.map((run) => <LaneBar key={run.subagentId} node={run} at={at} />)
+          ) : (
+            <LaneBar node={node} at={at} />
+          )}
+        </LaneCell>
+      </div>
+    );
+  };
+
+  const runsLabel = (node: AgentRunNode) => {
+    const failed = node.runs.filter(
+      (run) => run.status === "failed" || run.status === "limited",
+    ).length;
+    const count = node.runs.length;
+    const total = gt`${plural({ count }, { one: part`${{ count }} run`, other: part`${{ count }} runs` })}`;
+    return failed === 0 ? total : `${total} · ${gt`${{ failed }} failed`}`;
+  };
+
+  const renderRun = (row: Extract<LaneRow, { type: "run" }>) => {
+    const run = graph.nodes.get(row.id)?.runs[row.index];
+    if (!run) return null;
+    return (
+      <div
+        key={`${row.id}:${run.subagentId}`}
+        onClick={() => onSelect(row.id)}
+        className={cn(ROW_CLASS, "cursor-default hover:bg-accent/50")}
+      >
+        <div
+          className={TREE_CELL_CLASS}
+          style={{ paddingInlineStart: 8 + row.depth * INDENT_PX + 18 }}
+        >
+          <span className="min-w-0 flex-1 truncate text-xs leading-7 text-muted-foreground tabular-nums">
+            {gt`Run ${{ number: row.index + 1 }}`}
+            {run.startedAtMs === null ? null : (
+              <span className="ms-1.5 text-2xs text-muted-foreground/70">
+                {clockTime.format(run.startedAtMs)}
+              </span>
+            )}
+          </span>
+          <AgentRunStatusBadge status={run.status} {...agentBadgeTiming(run)} />
+        </div>
+        <LaneCell>{startMs === null ? null : <LaneBar node={run} at={at} />}</LaneCell>
       </div>
     );
   };
@@ -412,7 +510,7 @@ export function AgentLanes({
           {startMs === null || !Number.isFinite(foldStart) || !Number.isFinite(foldEnd) ? null : (
             <Bar
               look={{ className: "bg-muted-foreground/45" }}
-              style={barStyle(foldStart - startMs, foldEnd - startMs)}
+              style={barStyle(at(foldStart), at(foldEnd))}
             />
           )}
         </LaneCell>
@@ -448,40 +546,74 @@ export function AgentLanes({
     );
   };
 
-  const rowCount = rows.filter((row) => row.type !== "group").length;
+  const agentCount = graph.counts.launched;
+  const elapsedAt = (nowMs: number, fraction: number) =>
+    formatAgentDuration(scale.toElapsed(spanAt(nowMs) * fraction), m);
+  const gapStyle = (gap: TimeGap) => barStyle(gap.at, gap.at + scale.foldMs);
   return (
     <div className="relative" ref={writeSpan}>
       <div className="sticky top-0 z-10 flex h-8 border-b border-border bg-background text-xs">
         <div className="flex min-w-0 flex-1 items-center gap-2 ps-3 pe-2">
           <span className="font-semibold">{gt({ context: "agent lanes heading" })`Runs`}</span>
-          <span className="truncate text-muted-foreground tabular-nums">
+          <span className="min-w-0 flex-1 truncate text-muted-foreground tabular-nums">
             {gt`${plural(
-              { count: rowCount },
-              { one: part`${{ count: rowCount }} row`, other: part`${{ count: rowCount }} rows` },
+              { count: agentCount },
+              {
+                one: part`${{ count: agentCount }} agent`,
+                other: part`${{ count: agentCount }} agents`,
+              },
             )}`}
           </span>
+          {folded.gaps.length > 0 ? (
+            <SharedTooltipTrigger
+              label={foldIdle ? gt`Show idle time at full length` : gt`Fold idle time`}
+              render={
+                <Toggle
+                  size="xs"
+                  variant="outline"
+                  className="hidden @[560px]:inline-flex"
+                  aria-label={gt`Fold idle time`}
+                  pressed={foldIdle}
+                  onPressedChange={setFoldIdle}
+                />
+              }
+            >
+              <FoldHorizontalIcon />
+            </SharedTooltipTrigger>
+          ) : null}
         </div>
         <div aria-hidden className={cn(LANE_CELL_CLASS, "bg-background")}>
           {startMs === null ? null : (
             <div className="absolute inset-x-3 inset-y-0 text-2xs text-muted-foreground tabular-nums">
               <span className="absolute start-0 flex h-full items-center">0</span>
-              {TICK_FRACTIONS.map((fraction) => (
-                <span
-                  key={fraction}
-                  className={cn(
-                    "absolute flex h-full -translate-x-1/2 items-center whitespace-nowrap",
-                    fraction !== 0.5 && "hidden @[900px]:flex",
-                  )}
-                  style={{ left: `${fraction * 100}%` }}
-                  ref={tickTextContent(
-                    (nowMs) => formatAgentDuration(spanAt(nowMs) * fraction, m),
-                    live,
-                  )}
-                />
-              ))}
+              {scale.gaps.length > 0
+                ? scale.gaps.map((gap) =>
+                    labelledGaps.has(gap) ? (
+                      <span
+                        key={gap.startMs}
+                        className="absolute flex h-full items-center justify-center overflow-visible whitespace-nowrap"
+                        style={gapStyle(gap)}
+                      >
+                        <span className="rounded-sm bg-background px-0.5">
+                          {formatAgentDuration(gap.endMs - gap.startMs, m)}
+                        </span>
+                      </span>
+                    ) : null,
+                  )
+                : TICK_FRACTIONS.map((fraction) => (
+                    <span
+                      key={fraction}
+                      className={cn(
+                        "absolute flex h-full -translate-x-1/2 items-center whitespace-nowrap",
+                        fraction !== 0.5 && "hidden @[900px]:flex",
+                      )}
+                      style={{ left: `${fraction * 100}%` }}
+                      ref={tickTextContent((nowMs) => elapsedAt(nowMs, fraction), live)}
+                    />
+                  ))}
               <span
-                className="absolute end-0 flex h-full items-center whitespace-nowrap"
-                ref={tickTextContent((nowMs) => formatAgentDuration(spanAt(nowMs), m), live)}
+                className="absolute end-0 flex h-full items-center bg-background ps-1 whitespace-nowrap"
+                ref={tickTextContent((nowMs) => elapsedAt(nowMs, 1), live)}
               />
             </div>
           )}
@@ -494,13 +626,21 @@ export function AgentLanes({
             className="pointer-events-none absolute inset-y-0 end-0 hidden w-[40%] @[560px]:block"
           >
             <div className="absolute inset-x-3 inset-y-0">
-              {TICK_FRACTIONS.map((fraction) => (
-                <span
-                  key={fraction}
-                  className="absolute inset-y-0 border-s border-border/50"
-                  style={{ left: `${fraction * 100}%` }}
-                />
-              ))}
+              {scale.gaps.length > 0
+                ? scale.gaps.map((gap) => (
+                    <span
+                      key={gap.startMs}
+                      className="absolute inset-y-0 border-x border-dashed border-border bg-muted/60"
+                      style={gapStyle(gap)}
+                    />
+                  ))
+                : TICK_FRACTIONS.map((fraction) => (
+                    <span
+                      key={fraction}
+                      className="absolute inset-y-0 border-s border-border/50"
+                      style={{ left: `${fraction * 100}%` }}
+                    />
+                  ))}
               {live ? (
                 <span className="absolute inset-y-0 end-0 border-e-2 border-info/60" />
               ) : null}
@@ -510,9 +650,11 @@ export function AgentLanes({
         {rows.map((row) =>
           row.type === "node"
             ? renderNode(row.id, row.depth)
-            : row.type === "fold"
-              ? renderFold(row)
-              : renderGroup(row),
+            : row.type === "run"
+              ? renderRun(row)
+              : row.type === "fold"
+                ? renderFold(row)
+                : renderGroup(row),
         )}
       </div>
     </div>

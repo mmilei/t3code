@@ -103,6 +103,42 @@ function RunningNow({ node }: { readonly node: AgentRunNode }) {
   );
 }
 
+function Tokens({ tokens }: { readonly tokens: number | null }) {
+  return tokens === null ? (
+    <Unknown />
+  ) : (
+    <span className="tabular-nums">
+      {tokens.toLocaleString()}
+      <span className="text-muted-foreground"> ({formatAgentTokens(tokens)})</span>
+    </span>
+  );
+}
+
+/**
+ * A delegate's record carries no usage, but its own thread reports it turn by turn. Input counts
+ * every cache read, so the total is what the provider processed, not the size of the context.
+ * A long thread loads only its recent turns, so the sum is a floor and says so.
+ */
+function ThreadTokens({ node }: { readonly node: AgentRunNode }) {
+  const gt = useGT();
+  const { environmentId, threadId } = node.ref;
+  const turns = useQuietThreadProjection(
+    threadId === null ? null : scopeThreadRef(environmentId, threadId),
+  )?.projection.providerTurns;
+  const reported = (turns ?? []).flatMap((turn) => turn.turnTokenUsage ?? []);
+  if (reported.length === 0) return <Unknown />;
+  const tokens = reported.reduce(
+    (sum, usage) => sum + (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0),
+    0,
+  );
+  return (
+    <>
+      <Tokens tokens={tokens} />
+      <span className="text-muted-foreground"> · {gt`at least, from its loaded turns`}</span>
+    </>
+  );
+}
+
 export function AgentRunDetail({
   graph,
   node,
@@ -180,6 +216,9 @@ export function AgentRunDetail({
           : node.needs.kind === "user_only"
             ? gt`Input only you can give`
             : gt`Question`;
+  const failedRuns = node.runs.filter(
+    (run) => run.status === "failed" || run.status === "limited",
+  ).length;
 
   return (
     <section
@@ -257,14 +296,22 @@ export function AgentRunDetail({
         {node.progressText !== null ? (
           <Field label={gt`Progress`}>{node.progressText}</Field>
         ) : null}
+        {node.runs.length > 0 ? (
+          <Field label={gt`Runs`}>
+            <span className="tabular-nums">{node.runs.length}</span>
+            {failedRuns > 0 ? (
+              <span className="text-destructive-foreground">
+                {" · "}
+                {gt`${{ failed: failedRuns }} failed`}
+              </span>
+            ) : null}
+          </Field>
+        ) : null}
         <Field label={gt`Tokens`}>
-          {node.tokens === null ? (
-            <Unknown />
+          {node.tokens === null && node.ref.threadId !== null && node.kind !== "root" ? (
+            <ThreadTokens node={node} />
           ) : (
-            <span className="tabular-nums">
-              {node.tokens.toLocaleString()}
-              <span className="text-muted-foreground"> ({formatAgentTokens(node.tokens)})</span>
-            </span>
+            <Tokens tokens={node.tokens} />
           )}
         </Field>
         <Field label={gt`Tool calls`}>

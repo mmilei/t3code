@@ -16,7 +16,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildAgentRunGraph } from "./agentRunGraph";
+import { agentRunGraphSince, buildAgentRunGraph } from "./agentRunGraph";
 
 const environmentId = EnvironmentId.make("env");
 const projectId = ProjectId.make("project");
@@ -145,14 +145,14 @@ describe("buildAgentRunGraph", () => {
     });
     expect(graph.nodes.size).toBe(4);
     expect(graph.childrenOf.get("t:root")).toEqual(["s:s1", "s:s2", "s:s3"]);
-    expect(graph.nodes.get("t:root")?.status).toBe("needs_you");
+    expect(graph.nodes.get("t:root")).toMatchObject({ status: "working", needs: null });
     expect(graph.nodes.get("s:s1")?.status).toBe("working");
     expect(graph.nodes.get("s:s2")).toMatchObject({
       status: "needs_you",
       needs: { kind: "approval" },
     });
     expect(graph.modes).toEqual(["subagents"]);
-    expect(graph.counts).toMatchObject({ launched: 3, needsYou: 2 });
+    expect(graph.counts).toMatchObject({ launched: 3, needsYou: 1 });
   });
 
   it("a delegated child's question goes to the coordinator unless it is user-only", () => {
@@ -178,26 +178,64 @@ describe("buildAgentRunGraph", () => {
     });
   });
 
-  it("a delegate sent more work: only its newest record follows the thread", () => {
-    const graph = buildAgentRunGraph({
+  const resent = () =>
+    buildAgentRunGraph({
       root: rootRef,
       shells: [shell("root"), child("d1")],
       rootSubagents: [
+        record("new", {
+          origin: "app_owned",
+          childThreadId: ThreadId.make("d1"),
+          startedAt: at("2026-12-08T11:00:00.000Z"),
+        }),
         record("old", {
           origin: "app_owned",
           status: "completed",
           childThreadId: ThreadId.make("d1"),
           completedAt: at("2026-12-08T10:05:00.000Z"),
         }),
-        record("new", {
-          origin: "app_owned",
-          childThreadId: ThreadId.make("d1"),
-          startedAt: at("2026-12-08T11:00:00.000Z"),
-        }),
       ],
     });
-    expect(graph.nodes.get("s:old")?.status).toBe("done");
-    expect(graph.nodes.get("s:new")?.status).toBe("working");
+
+  it("a delegate sent more work is one agent: the newest send carries the thread's state", () => {
+    const graph = resent();
+    expect(graph.counts.launched).toBe(1);
+    expect(graph.nodes.get("s:old")).toMatchObject({
+      status: "working",
+      startedAtMs: Date.parse(T0),
+      endedAtMs: null,
+      runs: [
+        { status: "done", endedAtMs: Date.parse("2026-12-08T10:05:00.000Z") },
+        { status: "working", endedAtMs: null },
+      ],
+    });
+  });
+
+  it("a time window drops the sends and agents that ended before it", () => {
+    const whole = buildAgentRunGraph({
+      root: rootRef,
+      shells: [shell("root"), child("d1")],
+      rootSubagents: [
+        ...resent()
+          .nodes.get("s:old")!
+          .runs.map((run, index) =>
+            record(index === 0 ? "old" : "new", {
+              origin: "app_owned",
+              childThreadId: ThreadId.make("d1"),
+              ...(index === 0
+                ? { status: "completed", completedAt: at("2026-12-08T10:05:00.000Z") }
+                : { startedAt: at("2026-12-08T11:00:00.000Z") }),
+            }),
+          ),
+        record("gone", { status: "completed", completedAt: at("2026-12-08T10:01:00.000Z") }),
+      ],
+    });
+    const { graph, earlier } = agentRunGraphSince(whole, Date.parse("2026-12-08T10:30:00.000Z"));
+    expect(earlier).toBe(2);
+    expect([...graph.nodes.keys()]).toEqual([`t:${root}`, "s:old"]);
+    expect(graph.nodes.get("s:old")?.runs).toHaveLength(1);
+    expect(graph.counts.launched).toBe(1);
+    expect(agentRunGraphSince(whole, null).graph).toBe(whole);
   });
 
   it("a workflow hangs its agents off the coordinator with phase and attempt", () => {

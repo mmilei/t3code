@@ -187,7 +187,11 @@ export function formatAgentTokens(tokens: number): string {
 }
 
 /** Active nodes count up from `sinceMs`; finished ones show their fixed duration. Null when either end is unknown. */
-export function agentBadgeTiming(node: AgentRunNode): {
+export function agentBadgeTiming(
+  node: Pick<AgentRunNode, "status" | "startedAtMs" | "endedAtMs"> & {
+    readonly needs?: AgentRunNode["needs"];
+  },
+): {
   readonly sinceMs: number | null;
   readonly untilMs: number | null;
 } {

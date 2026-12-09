@@ -35,8 +35,19 @@ export type AgentRunNodeKind =
 
 export type AgentRunNeedKind = "approval" | "user_only" | "user_input" | "guest";
 
+/** One send to a delegate that keeps its thread across sends. */
+export interface AgentRunRun {
+  readonly subagentId: NodeId;
+  readonly status: AgentRunStatus;
+  readonly startedAtMs: number | null;
+  readonly endedAtMs: number | null;
+}
+
 export interface AgentRunNode {
-  /** "t:<threadId>" | "s:<subagentId>" | "w:<subagentId>:<index>" | "b:<threadId>:<taskId>" */
+  /**
+   * "t:<threadId>" | "s:<subagentId>" | "w:<subagentId>:<index>" | "b:<threadId>:<taskId>".
+   * A delegate sent work more than once keeps the id of its first send.
+   */
   readonly id: string;
   readonly parentId: string | null;
   readonly kind: AgentRunNodeKind;
@@ -60,6 +71,8 @@ export interface AgentRunNode {
   readonly attempt: number | null;
   /** Subagent.progress (texto que manda el proveedor) */
   readonly progressText: string | null;
+  /** oldest first; empty unless the agent was sent work more than once */
+  readonly runs: ReadonlyArray<AgentRunRun>;
   readonly ref: {
     readonly environmentId: EnvironmentId;
     /** hilo a abrir; null si el nodo no tiene hilo propio */

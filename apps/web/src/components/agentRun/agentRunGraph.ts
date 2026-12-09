@@ -14,6 +14,7 @@ import type {
   AgentRunMode,
   AgentRunNeedKind,
   AgentRunNode,
+  AgentRunRun,
   AgentRunStatus,
 } from "./agentRunTypes";
 
@@ -132,6 +133,7 @@ const nodeOf = (
   phase: null,
   attempt: null,
   progressText: null,
+  runs: [],
   ...fields,
 });
 
@@ -180,24 +182,24 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
     else list.push(runtime);
   }
 
-  // A delegate that is sent more work keeps its thread and gets a new record each time, so the
-  // thread's live state belongs to its newest record only.
-  const newestRecordOf = new Map<ThreadId, OrchestrationV2Subagent>();
+  // A delegate that is sent more work keeps its thread and gets a new record each time. Those
+  // records are one agent: the first names the node, the newest carries the thread's live state.
+  const startOf = (record: OrchestrationV2Subagent) =>
+    record.startedAt === null ? 0 : DateTime.toEpochMillis(record.startedAt);
+  const sendsOf = new Map<ThreadId, OrchestrationV2Subagent[]>();
   for (const record of records) {
     if (record.childThreadId === null) continue;
-    const newest = newestRecordOf.get(record.childThreadId);
-    if (
-      newest === undefined ||
-      (parseMs(record.startedAt) ?? 0) >= (parseMs(newest.startedAt) ?? 0)
-    )
-      newestRecordOf.set(record.childThreadId, record);
+    const sends = sendsOf.get(record.childThreadId);
+    if (sends === undefined) sendsOf.set(record.childThreadId, [record]);
+    else sends.push(record);
   }
+  for (const sends of sendsOf.values()) sends.sort((a, b) => startOf(a) - startOf(b));
+  const sendsFor = (record: OrchestrationV2Subagent) =>
+    (record.childThreadId === null ? undefined : sendsOf.get(record.childThreadId)) ?? [record];
 
   // thread id -> id of the node that stands for it
   const threadNodeId = new Map<ThreadId, string>([[rootThreadId, rootId]]);
-  for (const record of newestRecordOf.values()) {
-    if (record.childThreadId !== null) threadNodeId.set(record.childThreadId, `s:${record.id}`);
-  }
+  for (const [threadId, sends] of sendsOf) threadNodeId.set(threadId, `s:${sends[0]!.id}`);
   for (const record of records) {
     for (const member of membersOf.get(record.id) ?? []) {
       if (member.childThreadId !== null && member.agentIndex !== null) {
@@ -247,20 +249,33 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
     parseMs(rootShell?.createdAt),
   );
 
-  const addRecord = (record: OrchestrationV2Subagent) => {
+  const addRecord = (first: OrchestrationV2Subagent) => {
+    const sends = sendsFor(first);
+    if (sends[0] !== first) return;
+    const record = sends.at(-1)!;
     const runtime = runtimeById.get(record.id);
     if (runtime === undefined) return;
-    const thread = record.childThreadId === null ? undefined : shellsById.get(record.childThreadId);
-    const shell =
-      record.childThreadId !== null && newestRecordOf.get(record.childThreadId) === record
-        ? thread
-        : undefined;
+    const shell = record.childThreadId === null ? undefined : shellsById.get(record.childThreadId);
     const status = statusOf(shell, runtime.status);
     const fromShell = shell === undefined ? undefined : shellFields(shell, status);
-    const startedAtMs = parseMs(runtime.startedAt) ?? fromShell?.startedAtMs ?? null;
+    const nodeId = `s:${first.id}`;
+    const runs = sends.flatMap((send): AgentRunRun[] => {
+      const sent = runtimeById.get(send.id);
+      if (sent === undefined) return [];
+      const sentStatus = send === record ? status : statusFromRecord(sent.status);
+      return [
+        {
+          subagentId: send.id,
+          status: sentStatus,
+          startedAtMs: parseMs(sent.startedAt),
+          endedAtMs: isTerminalView(sentStatus) ? parseMs(sent.completedAt) : null,
+        },
+      ];
+    });
+    const usages = sends.flatMap((send) => runtimeById.get(send.id)?.usage ?? []);
     add(
       nodeOf({
-        id: `s:${record.id}`,
+        id: nodeId,
         parentId: parentNodeOf(record.threadId),
         kind:
           record.workflow !== undefined
@@ -268,17 +283,25 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
             : record.origin === "app_owned"
               ? "delegated"
               : "subagent",
-        title: nonEmpty(runtime.title) ?? nonEmpty(thread?.title) ?? record.id,
+        title: nonEmpty(runtime.title) ?? nonEmpty(shell?.title) ?? record.id,
         status,
         model: nonEmpty(record.executedModel) ?? nonEmpty(record.model) ?? fromShell?.model ?? null,
-        startedAtMs,
+        startedAtMs:
+          parseMs(runtimeById.get(first.id)?.startedAt) ??
+          parseMs(runtime.startedAt) ??
+          fromShell?.startedAtMs ??
+          null,
         endedAtMs: isTerminalView(status)
           ? (parseMs(runtime.completedAt) ?? fromShell?.endedAtMs ?? null)
           : null,
         needs: fromShell?.needs ?? null,
-        tokens: runtime.usage?.totalTokens ?? null,
-        toolCalls: runtime.usage?.toolUses ?? null,
+        tokens:
+          usages.length === 0 ? null : usages.reduce((sum, usage) => sum + usage.totalTokens, 0),
+        toolCalls: usages.some((usage) => usage.toolUses !== undefined)
+          ? usages.reduce((sum, usage) => sum + (usage.toolUses ?? 0), 0)
+          : null,
         progressText: nonEmpty(record.progress),
+        runs: runs.length > 1 ? runs : [],
         ref: {
           environmentId,
           threadId: record.childThreadId,
@@ -287,7 +310,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
           runId: record.runId ?? shell?.latestRun?.runId ?? null,
         },
       }),
-      thread === undefined ? parseMs(runtime.firstSeenAt) : parseMs(thread.createdAt),
+      shell === undefined ? parseMs(runtime.firstSeenAt) : parseMs(shell.createdAt),
     );
     for (const member of membersOf.get(record.id) ?? []) {
       if (member.agentIndex === null) continue;
@@ -302,7 +325,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
       add(
         nodeOf({
           id: `w:${record.id}:${member.agentIndex}`,
-          parentId: `s:${record.id}`,
+          parentId: nodeId,
           kind: "workflow_agent",
           title: nonEmpty(member.title) ?? `${member.agentIndex}`,
           status: memberStatus,
@@ -371,7 +394,11 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
           parentId: parentNodeOf(shell.id),
           kind: "background",
           title: nonEmpty(task.description) ?? task.kind,
-          status: "working",
+          status: task.needsUserAction === true ? "needs_you" : "working",
+          needs:
+            task.needsUserAction === true
+              ? { kind: "user_only", sinceMs: parseMs(task.needsUserActionAt), blocking: null }
+              : null,
           ref: {
             environmentId,
             threadId: null,
@@ -391,6 +418,20 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
     if (nodes.has(node.id)) continue;
     nodes.set(node.id, node);
     createdOf.set(node.id, createdMs);
+  }
+
+  // A child's request also marks its orchestrator as waiting. The child's row already says it,
+  // so the orchestrator asks for the user only when the request is its own.
+  const rootNode = nodes.get(rootId);
+  if (
+    rootNode?.status === "needs_you" &&
+    rootShell !== undefined &&
+    !rootShell.hasPendingApprovals &&
+    !rootShell.hasPendingUserInput &&
+    rootShell.pendingSubagentRequest != null &&
+    [...nodes.values()].some((node) => node.id !== rootId && node.status === "needs_you")
+  ) {
+    nodes.set(rootId, { ...rootNode, status: "working", needs: null });
   }
 
   const byArrival = (a: AgentRunNode, b: AgentRunNode) => {
@@ -465,6 +506,23 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
     unlinked.sort(byArrival);
   }
 
+  return {
+    rootId,
+    nodes,
+    childrenOf,
+    modes,
+    goal: rootShell?.goal ?? null,
+    unlinked,
+    mayHaveMore,
+    counts: countsOf(rootId, nodes, childrenOf),
+  };
+}
+
+function countsOf(
+  rootId: string,
+  nodes: ReadonlyMap<string, AgentRunNode>,
+  childrenOf: ReadonlyMap<string, ReadonlyArray<string>>,
+): AgentRunGraph["counts"] {
   // A workflow's own total already includes its agents, so it counts only when none of them report.
   let tokensKnown = 0;
   let tokensReporting = 0;
@@ -484,15 +542,51 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
       tokensReporting += 1;
     }
   }
+  return { ...counts, tokensKnown, tokensReporting };
+}
 
+const isOpenView = (status: AgentRunStatus) =>
+  !isTerminalView(status) && status !== "idle" && status !== "unknown" && status !== "limited";
+
+/**
+ * The graph as seen from `sinceMs` on: agents and sends that ended before it drop out, and
+ * `earlier` says how many. An agent stays while it, one of its sends or one of its agents is
+ * still inside the window.
+ */
+export function agentRunGraphSince(
+  graph: AgentRunGraph,
+  sinceMs: number | null,
+): { readonly graph: AgentRunGraph; readonly earlier: number } {
+  if (sinceMs === null) return { graph, earlier: 0 };
+  const inWindow = (item: Pick<AgentRunRun, "status" | "startedAtMs" | "endedAtMs">) =>
+    isOpenView(item.status) || (item.endedAtMs ?? item.startedAtMs ?? sinceMs) >= sinceMs;
+
+  let earlier = 0;
+  const kept = new Map<string, AgentRunNode>();
+  const keep = (id: string): boolean => {
+    const node = graph.nodes.get(id);
+    if (node === undefined) return false;
+    const kids = (graph.childrenOf.get(id) ?? []).filter((kid) => keep(kid));
+    const runs = node.runs.filter(inWindow);
+    earlier += node.runs.length - runs.length;
+    const stays = id === graph.rootId || kids.length > 0 || runs.length > 0 || inWindow(node);
+    if (stays) kept.set(id, runs.length === node.runs.length ? node : { ...node, runs });
+    else if (node.runs.length === 0) earlier += 1;
+    return stays;
+  };
+  keep(graph.rootId);
+  if (earlier === 0) return { graph, earlier };
+  const nodes = new Map(
+    [...graph.nodes.keys()].flatMap((id) => kept.get(id) ?? []).map((node) => [node.id, node]),
+  );
+
+  const childrenOf = new Map(
+    [...graph.childrenOf].flatMap(([id, kids]) =>
+      nodes.has(id) ? [[id, kids.filter((kid) => nodes.has(kid))] as const] : [],
+    ),
+  );
   return {
-    rootId,
-    nodes,
-    childrenOf,
-    modes,
-    goal: rootShell?.goal ?? null,
-    unlinked,
-    mayHaveMore,
-    counts: { ...counts, tokensKnown, tokensReporting },
+    graph: { ...graph, nodes, childrenOf, counts: countsOf(graph.rootId, nodes, childrenOf) },
+    earlier,
   };
 }

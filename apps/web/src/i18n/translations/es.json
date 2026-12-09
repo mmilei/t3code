@@ -9234,23 +9234,28 @@
   "539d3b59ca70ebf2": "T3 no tiene señal de la verificación, la fusión ni la compuerta del orquestador, así que no se dibujan.",
   "e889ecd4b86eec0d": ["Plegar ", ["title"]],
   "75d04b62348c9c64": ["Desplegar ", ["title"]],
+  "53df0600313b6fc3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ejecución"],
+        "other": [["count"], " ejecuciones"]
+      }
+    ]
+  ],
+  "e9b143ff56fcc911": [["failed"], " fallidas"],
+  "6e84250e77d6dc1f": ["Corrida ", ["number"]],
   "c777dcec7fc957e8": [["tokens"], " tokens"],
   "d11c1806deedbd8e": [["duration"], " en total"],
   "b14b687609666ed6": ["Plegar ", ["group"]],
   "2cdb7b76691b4e99": ["Desplegar ", ["group"]],
   "f6d1ad9a8e40a0bb": "Corridas",
-  "41e55266d9ff50cc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fila"],
-        "other": [["count"], " filas"]
-      }
-    ]
-  ],
+  "9387c1ba82b99458": "Mostrar los silencios a escala real",
+  "74947cb2862c7abb": "Plegar los silencios",
   "4e5c5d250ba6d8fc": "desconocido",
   "67d2a63f7e9cb961": "Corriendo ahora",
+  "6fe3cd688ef78360": "como mínimo, según sus turnos cargados",
   "82da957e7e4f0b27": "No se pudo detener el flujo de trabajo",
   "00dc6c25d399e444": "No se pudo parar el agente",
   "a069b8e067b76254": "Esperando por vos",
@@ -9269,10 +9274,16 @@
   "94523bfa8e6f2ddd": "Fase",
   "d62e303c6e290f10": "Intento",
   "2a5a8df8e48a6371": "Progreso",
+  "9df234c85ea4dd13": "Ejecuciones",
   "f22f04439026c7a9": "Tokens",
   "ba2e438fdf4bed98": "Llamadas a herramientas",
   "498919a0542a5d2b": "Objetivo",
   "094275ce656c1594": "Lanzado por",
+  "46e0b4292cdbc692": "Todo",
+  "aebfade6f0369932": "Última hora",
+  "5fd02b3e63f5a931": "Últimas 4 horas",
+  "a81629a0bbba599b": "Desde anoche",
+  "910f272023c7f6a1": "Hoy",
   "d2128d579a02abf8": "Objetivo",
   "97292739ca109d64": "Subagentes",
   "28dfd499d6331473": "Flujo de trabajo",
@@ -9281,6 +9292,7 @@
   "5ad1fc763290e721": "Trabajando",
   "ba97e1e3403b0541": "Te necesitan",
   "4dcc2b5edd1084fc": "Fallaron",
+  "173ed27942abcae5": "Ventana de tiempo",
   "73e8b461a9d43596": "Expandir",
   "f8ab402356dd51da": "Vista de agentes",
   "aa275eaa4a8cd621": "Carriles",
@@ -9312,6 +9324,17 @@
   "d39f4427827563b3": "Cargar más",
   "259179fd9ae55489": "Este hilo no lanzó agentes",
   "96166dd1723df901": "Cuando delegue tareas o lance subagentes o un flujo de trabajo, aparecen acá en vivo.",
+  "107c1e8d6501dfc6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " corrida anterior quedó fuera de esta ventana"],
+        "other": [["count"], " corridas anteriores quedaron fuera de esta ventana"]
+      }
+    ]
+  ],
+  "74f2a3cac928b01b": "Mostrar todo",
   "4f1819c14a3f6d80": "Te necesita",
   "f8104a4f52d4c1c7": "Pregunta al coordinador",
   "9ee59ea32d0005e8": "Trabajando",
@@ -12963,7 +12986,6 @@
     ]
   ],
   "c6cd4fa0f73cfbee": "Cualquiera",
-  "74f2a3cac928b01b": "Mostrar todo",
   "012b7628608bc604": "No hay proyectos que coincidan.",
   "af7eb4f9c7f0f575": "Filtros",
   "08247dd39b0c85ff": "Asignado",
@@ -14184,7 +14206,6 @@
   "de362c885cc0eb94": "Corregir los hallazgos en un hilo",
   "1e4cf3ff5b623253": [["pending"], " de ", ["total"], " en curso"],
   "d9d94f6262580527": [["actionRequired"], " de ", ["total"], " esperando una acción"],
-  "e9b143ff56fcc911": [["failed"], " fallidas"],
   "65188586054eb059": [["failed"], " de ", ["total"], " fallando"],
   "6ec90227c1607200": "Todas las comprobaciones se superaron",
   "60da053abc3c4c8d": [["passed"], " de ", ["total"], " superadas"],
@@ -22620,19 +22641,8 @@
   "3c5913885f50099a": "Ninguna ejecución coincide con el filtro.",
   "faddd2cd3785f761": "Nada espera tu respuesta.",
   "42db5ac20ca78625": "Ninguna pregunta coincide con el filtro.",
-  "9df234c85ea4dd13": "Ejecuciones",
   "cf89c8609f7d9be1": "Preguntas",
   "ddb4eff81475fcdd": "Cerrada en otro lugar",
-  "53df0600313b6fc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " ejecución"],
-        "other": [["count"], " ejecuciones"]
-      }
-    ]
-  ],
   "6e273cbecdaed47a": [["count"], " esperan tu respuesta"],
   "eea200a1bede92b3": [["count"], " en espera"],
   "417e75621733422e": [["count"], " respondidas"],

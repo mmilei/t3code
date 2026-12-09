@@ -10111,23 +10111,30 @@
   "539d3b59ca70ebf2": "No signal in T3 for the orchestrator's verification, merge or gate, so they are not drawn.",
   "e889ecd4b86eec0d": ["Collapse ", ["title"]],
   "75d04b62348c9c64": ["Expand ", ["title"]],
+  "53df0600313b6fc3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " запуск"],
+        "few": [["count"], " запуска"],
+        "many": [["count"], " запусков"],
+        "other": [["count"], " запуска"]
+      }
+    ]
+  ],
+  "e9b143ff56fcc911": ["С ошибкой: ", ["failed"]],
+  "6e84250e77d6dc1f": ["Run ", ["number"]],
   "c777dcec7fc957e8": [["tokens"], " tokens"],
   "d11c1806deedbd8e": [["duration"], " total"],
   "b14b687609666ed6": ["Collapse ", ["group"]],
   "2cdb7b76691b4e99": ["Expand ", ["group"]],
   "f6d1ad9a8e40a0bb": "Runs",
-  "41e55266d9ff50cc": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " row"],
-        "other": [["count"], " rows"]
-      }
-    ]
-  ],
+  "9387c1ba82b99458": "Show idle time at full length",
+  "74947cb2862c7abb": "Fold idle time",
   "4e5c5d250ba6d8fc": "unknown",
   "67d2a63f7e9cb961": "Running now",
+  "6fe3cd688ef78360": "at least, from its loaded turns",
   "82da957e7e4f0b27": "Не удалось остановить воркфлоу",
   "00dc6c25d399e444": "Could not stop agent",
   "a069b8e067b76254": "Waiting for you",
@@ -10146,10 +10153,16 @@
   "94523bfa8e6f2ddd": "Phase",
   "d62e303c6e290f10": "Attempt",
   "2a5a8df8e48a6371": "Progress",
+  "9df234c85ea4dd13": "Запуски",
   "f22f04439026c7a9": "Токены",
   "ba2e438fdf4bed98": "Вызовы инструментов",
   "498919a0542a5d2b": "Goal",
   "094275ce656c1594": "Launched by",
+  "46e0b4292cdbc692": "Whole run",
+  "aebfade6f0369932": "Last hour",
+  "5fd02b3e63f5a931": "Last 4 hours",
+  "a81629a0bbba599b": "Since last night",
+  "910f272023c7f6a1": "Today",
   "d2128d579a02abf8": "Goal",
   "97292739ca109d64": "Subagents",
   "28dfd499d6331473": "Workflow",
@@ -10158,6 +10171,7 @@
   "5ad1fc763290e721": "Working",
   "ba97e1e3403b0541": "Needs you",
   "4dcc2b5edd1084fc": "Failed",
+  "173ed27942abcae5": "Time window",
   "73e8b461a9d43596": "Expand",
   "f8ab402356dd51da": "Agents view",
   "aa275eaa4a8cd621": "Lanes",
@@ -10189,6 +10203,17 @@
   "d39f4427827563b3": "Загрузить ещё",
   "259179fd9ae55489": "This thread has not launched agents",
   "96166dd1723df901": "When it delegates tasks or launches subagents or a workflow, they appear here live.",
+  "107c1e8d6501dfc6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " earlier run is outside this window"],
+        "other": [["count"], " earlier runs are outside this window"]
+      }
+    ]
+  ],
+  "74f2a3cac928b01b": "Показать все",
   "4f1819c14a3f6d80": "Needs you",
   "f8104a4f52d4c1c7": "Asks coordinator",
   "9ee59ea32d0005e8": "Working",
@@ -13960,7 +13985,6 @@
     ]
   ],
   "c6cd4fa0f73cfbee": "Любой",
-  "74f2a3cac928b01b": "Показать все",
   "012b7628608bc604": "Нет подходящих проектов.",
   "af7eb4f9c7f0f575": "Фильтры",
   "08247dd39b0c85ff": "Исполнитель",
@@ -15239,7 +15263,6 @@
   "de362c885cc0eb94": "Исправить замечания в треде",
   "1e4cf3ff5b623253": ["Выполняется ", ["pending"], " из ", ["total"]],
   "d9d94f6262580527": ["Ждут действия ", ["actionRequired"], " из ", ["total"]],
-  "e9b143ff56fcc911": ["С ошибкой: ", ["failed"]],
   "65188586054eb059": ["Падают ", ["failed"], " из ", ["total"]],
   "6ec90227c1607200": "Все проверки пройдены",
   "60da053abc3c4c8d": ["Проходят ", ["passed"], " из ", ["total"]],
@@ -24086,21 +24109,8 @@
   "3c5913885f50099a": "Нет запусков, подходящих под фильтр.",
   "faddd2cd3785f761": "Вас ничего не ждёт.",
   "42db5ac20ca78625": "Нет вопросов, подходящих под фильтр.",
-  "9df234c85ea4dd13": "Запуски",
   "cf89c8609f7d9be1": "Вопросы",
   "ddb4eff81475fcdd": "Закрыт в другом месте",
-  "53df0600313b6fc3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " запуск"],
-        "few": [["count"], " запуска"],
-        "many": [["count"], " запусков"],
-        "other": [["count"], " запуска"]
-      }
-    ]
-  ],
   "6e273cbecdaed47a": ["Ждут вас: ", ["count"]],
   "eea200a1bede92b3": ["Ожидают: ", ["count"]],
   "417e75621733422e": ["Отвечено: ", ["count"]],

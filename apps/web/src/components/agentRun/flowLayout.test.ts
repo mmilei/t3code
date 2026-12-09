@@ -26,6 +26,7 @@ function node(
     title: id,
     status,
     model: null,
+    runs: [],
     startedAtMs: null,
     endedAtMs: null,
     needs: null,

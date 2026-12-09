@@ -8,7 +8,9 @@ import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
+import { agentRunGraphSince } from "./agentRunGraph";
 import { AgentFlow } from "./AgentFlow";
 import { AgentLanes } from "./AgentLanes";
 import { AgentRunDetail, useAgentThreadOpener } from "./AgentRunDetail";
@@ -22,6 +24,34 @@ import type {
 import { useAgentRunGraph } from "./useAgentRunGraph";
 
 type AgentRunView = "lanes" | "flow";
+
+const WINDOWS = ["all", "hour", "four_hours", "last_night", "today"] as const;
+type AgentRunWindow = (typeof WINDOWS)[number];
+
+const WINDOW_LABEL: Record<AgentRunWindow, string | Msg> = {
+  all: msg({ context: "agents time window" })`Whole run`,
+  hour: msg({ context: "agents time window" })`Last hour`,
+  four_hours: msg({ context: "agents time window" })`Last 4 hours`,
+  last_night: msg({ context: "agents time window" })`Since last night`,
+  today: msg({ context: "agents time window" })`Today`,
+};
+
+/** "Last night" starts at 20:00 of the previous day, the evening before the user went to bed. */
+function windowStart(timeWindow: AgentRunWindow, nowMs: number): number | null {
+  const midnight = new Date(nowMs).setHours(0, 0, 0, 0);
+  switch (timeWindow) {
+    case "all":
+      return null;
+    case "hour":
+      return nowMs - 3_600_000;
+    case "four_hours":
+      return nowMs - 4 * 3_600_000;
+    case "last_night":
+      return new Date(midnight).setHours(-4);
+    case "today":
+      return midnight;
+  }
+}
 
 const MODE_LABEL: Record<AgentRunMode, string | Msg> = {
   goal: msg({ context: "agent orchestration mode" })`Goal`,
@@ -58,11 +88,15 @@ function SummaryBar({
   threadRef,
   view,
   onViewChange,
+  timeWindow,
+  onWindowChange,
 }: {
   readonly graph: AgentRunGraph;
   readonly threadRef: ScopedThreadRef;
   readonly view: AgentRunView;
   readonly onViewChange: (view: AgentRunView) => void;
+  readonly timeWindow: AgentRunWindow;
+  readonly onWindowChange: (timeWindow: AgentRunWindow) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -92,6 +126,24 @@ function SummaryBar({
           />
         </dl>
         <div className="flex items-center gap-2">
+          <Select
+            value={timeWindow}
+            onValueChange={(value) => {
+              if (value) onWindowChange(value);
+            }}
+            items={WINDOWS.map((value) => ({ value, label: m(WINDOW_LABEL[value]) }))}
+          >
+            <SelectTrigger size="xs" aria-label={gt`Time window`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectPopup alignItemWithTrigger={false}>
+              {WINDOWS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {m(WINDOW_LABEL[value])}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
           {maximized ? null : (
             <Button
               size="xs"
@@ -368,14 +420,34 @@ function LoadMore({
 
 export default function AgentRunPanel({ threadRef, visible }: AgentRunPanelProps) {
   const gt = useGT();
-  const { graph, loadMore, loadingMore, loadedMore, loadMoreFailed } = useAgentRunGraph(
-    threadRef,
-    visible,
-  );
+  const {
+    graph: whole,
+    loadMore,
+    loadingMore,
+    loadedMore,
+    loadMoreFailed,
+  } = useAgentRunGraph(threadRef, visible);
   const [view, setView] = useState<AgentRunView>("lanes");
+  // The start is fixed when the window is picked: a start that slid with the clock would drop
+  // rows out from under the user.
+  const [timeWindow, setWindow] = useState<{
+    readonly key: AgentRunWindow;
+    readonly sinceMs: number | null;
+  }>({ key: "all", sinceMs: null });
+  const pickWindow = (key: AgentRunWindow) =>
+    setWindow({ key, sinceMs: windowStart(key, Date.now()) });
+  const { graph, earlier } = agentRunGraphSince(whole, timeWindow.sinceMs);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId === null ? null : (graph.nodes.get(selectedId) ?? null);
-  const empty = graph.counts.launched === 0 && graph.goal === null;
+  const empty = whole.counts.launched === 0 && whole.goal === null;
+  const lanes = (
+    <AgentLanes
+      graph={graph}
+      sinceMs={timeWindow.sinceMs}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+    />
+  );
   const loadMoreNode =
     graph.mayHaveMore && !loadedMore ? (
       <LoadMore loading={loadingMore} failed={loadMoreFailed} onLoad={loadMore} />
@@ -406,19 +478,40 @@ export default function AgentRunPanel({ threadRef, visible }: AgentRunPanelProps
         </div>
       ) : (
         <>
-          <SummaryBar graph={graph} threadRef={threadRef} view={view} onViewChange={setView} />
-          <NeedsStrip graph={graph} panelRef={threadRef} onSelect={setSelectedId} />
+          <SummaryBar
+            graph={graph}
+            threadRef={threadRef}
+            view={view}
+            onViewChange={setView}
+            timeWindow={timeWindow.key}
+            onWindowChange={pickWindow}
+          />
+          <NeedsStrip graph={whole} panelRef={threadRef} onSelect={setSelectedId} />
           <div className="min-h-0 flex-1 overflow-y-auto">
             {view === "lanes" ? (
-              <AgentLanes graph={graph} selectedId={selectedId} onSelect={setSelectedId} />
+              lanes
             ) : (
               <>
                 <AgentFlow graph={graph} selectedId={selectedId} onSelect={setSelectedId} />
-                <div className="hidden border-t border-border @[900px]:block">
-                  <AgentLanes graph={graph} selectedId={selectedId} onSelect={setSelectedId} />
-                </div>
+                <div className="hidden border-t border-border @[900px]:block">{lanes}</div>
               </>
             )}
+            {earlier > 0 ? (
+              <div className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 tabular-nums">
+                  {gt`${plural(
+                    { count: earlier },
+                    {
+                      one: part`${{ count: earlier }} earlier run is outside this window`,
+                      other: part`${{ count: earlier }} earlier runs are outside this window`,
+                    },
+                  )}`}
+                </span>
+                <Button size="xs" variant="outline" onClick={() => pickWindow("all")}>
+                  {gt`Show all`}
+                </Button>
+              </div>
+            ) : null}
             {loadMoreNode}
             <UnlinkedSection nodes={graph.unlinked} panelRef={threadRef} />
           </div>
