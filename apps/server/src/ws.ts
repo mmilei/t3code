@@ -2913,6 +2913,7 @@ export const layerWsRpc = (
                             omitCheckpointFiles
                               ? omitProjectionCheckpointFilesForWire(sliced)
                               : sliced,
+                            { compactItemBodies: input.compactItemBodies === true },
                           ),
                         );
                       }),
