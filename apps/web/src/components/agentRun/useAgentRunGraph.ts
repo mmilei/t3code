@@ -11,6 +11,8 @@ import { buildAgentRunGraph } from "./agentRunGraph";
 /**
  * The orchestrator's descendants, from the shells the app already holds plus the root's own
  * projection. The family read costs a request, so it runs only once the user asks for it.
+ * The projection holds only the records of its loaded turns, so the rest are read once the tab
+ * shows; without them a long thread's older agents have no record and show as bare threads.
  */
 export function useAgentRunGraph(threadRef: ScopedThreadRef, enabled: boolean) {
   const shells = useThreadShells(enabled);
@@ -26,10 +28,25 @@ export function useAgentRunGraph(threadRef: ScopedThreadRef, enabled: boolean) {
       : null,
   );
 
+  const older = useEnvironmentQuery(
+    enabled
+      ? orchestrationEnvironment.threadSubagents({
+          environmentId: threadRef.environmentId,
+          input: { threadId: threadRef.threadId },
+        })
+      : null,
+  );
+  const live = projection?.subagents ?? [];
+  const liveIds = new Set(live.map((record) => record.id));
+
   const graph = buildAgentRunGraph({
     root: threadRef,
     shells: shells.filter((shell) => shell.environmentId === threadRef.environmentId),
-    rootSubagents: projection?.subagents ?? [],
+    rootSubagents: [
+      ...(older.data?.subagents ?? []).filter((record) => !liveIds.has(record.id)),
+      ...live,
+    ],
+    rootTurns: projection?.providerTurns ?? [],
     familyShells: (family.data?.threads ?? []).map((thread) =>
       presentThreadShell(threadRef.environmentId, thread),
     ),

@@ -4,6 +4,7 @@ import type {
   NodeId,
   OrchestrationV2ProviderGoal,
   OrchestrationV2Subagent,
+  OrchestrationV2ThreadProjection,
   RunId,
   ScopedThreadRef,
   ThreadId,
@@ -65,6 +66,10 @@ export interface AgentRunNode {
   } | null;
   /** null = desconocido (subagentes nativos en la etapa 1), nunca 0 por defecto */
   readonly tokens: number | null;
+  /** The parts of `tokens` read from and written to the prompt cache; null when only a total is known. */
+  readonly cachedTokens: { readonly read: number; readonly written: number } | null;
+  /** `tokens` counts only the turns the app has loaded, so the real figure can be higher. */
+  readonly tokensAtLeast: boolean;
   readonly toolCalls: number | null;
   readonly phase: { readonly index: number; readonly title: string | null } | null;
   /** > 1 = reintento */
@@ -106,7 +111,12 @@ export interface AgentRunGraph {
     readonly failed: number;
     readonly done: number;
     readonly tokensKnown: number; // suma de tokens no null
-    readonly tokensReporting: number; // cuántos nodos informan tokens
+    readonly tokensReporting: number; // cuántos agentes informan tokens (sin la raíz)
+    /** Of `tokensKnown`: read from or written to the prompt cache. */
+    readonly tokensCached: number;
+    /** Of `tokensKnown`: from agents that report only a total. */
+    readonly tokensUnsplit: number;
+    readonly tokensAtLeast: boolean;
   };
 }
 
@@ -116,6 +126,8 @@ export interface AgentRunGraphInput {
   readonly shells: ReadonlyArray<EnvironmentThreadShell>;
   /** projection.subagents del hilo raíz, o [] si todavía no cargó */
   readonly rootSubagents: ReadonlyArray<OrchestrationV2Subagent>;
+  /** The root's loaded provider turns: what the orchestrator itself spent. */
+  readonly rootTurns?: OrchestrationV2ThreadProjection["providerTurns"];
   /** shells extra que trajo getThreadFamily al pedir "puede haber más" */
   readonly familyShells?: ReadonlyArray<EnvironmentThreadShell>;
 }

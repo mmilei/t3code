@@ -31,6 +31,8 @@ function node(
     endedAtMs: null,
     needs: null,
     tokens: null,
+    cachedTokens: null,
+    tokensAtLeast: false,
     toolCalls: null,
     phase: null,
     attempt: null,
@@ -64,6 +66,9 @@ function graphOf(list: ReadonlyArray<AgentRunNode>): AgentRunGraph {
       done: 0,
       tokensKnown: 0,
       tokensReporting: 0,
+      tokensCached: 0,
+      tokensUnsplit: 0,
+      tokensAtLeast: false,
     },
   };
 }

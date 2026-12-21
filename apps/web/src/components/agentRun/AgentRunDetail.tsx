@@ -24,6 +24,7 @@ import {
   formatAgentTokens,
   isActiveAgentStatus,
 } from "./agentRunStatus";
+import { turnTokenTotals } from "./agentRunGraph";
 import type { AgentRunGraph, AgentRunNode } from "./agentRunTypes";
 
 /** Click handlers that open a node's thread where the user's setting says, or null where there is nothing to open. */
@@ -103,40 +104,72 @@ function RunningNow({ node }: { readonly node: AgentRunNode }) {
   );
 }
 
-function Tokens({ tokens }: { readonly tokens: number | null }) {
-  return tokens === null ? (
-    <Unknown />
-  ) : (
-    <span className="tabular-nums">
-      {tokens.toLocaleString()}
-      <span className="text-muted-foreground"> ({formatAgentTokens(tokens)})</span>
-    </span>
+type TokenFigures = Pick<AgentRunNode, "tokens" | "cachedTokens" | "tokensAtLeast">;
+
+/**
+ * The total is what the provider processed, and most of it is usually the same context read back
+ * from the prompt cache on every step. Splitting that out leaves the work that was new.
+ */
+function TokenFields({ tokens, cachedTokens, tokensAtLeast }: TokenFigures) {
+  const gt = useGT();
+  if (tokens === null) {
+    return (
+      <Field label={gt`Tokens`}>
+        <Unknown />
+      </Field>
+    );
+  }
+  return (
+    <>
+      <Field label={gt`Tokens`}>
+        <span className="tabular-nums">
+          {tokens.toLocaleString()}
+          <span className="text-muted-foreground"> ({formatAgentTokens(tokens)})</span>
+        </span>
+        {tokensAtLeast ? (
+          <span className="text-muted-foreground"> · {gt`at least, from its loaded turns`}</span>
+        ) : null}
+        {cachedTokens === null ? (
+          <span className="text-muted-foreground">
+            {" · "}
+            {gt`total only, the provider does not split out the cache`}
+          </span>
+        ) : null}
+      </Field>
+      {cachedTokens === null ? null : (
+        <>
+          <Field
+            label={gt({ context: "tokens that were not read from or written to the cache" })`New`}
+          >
+            <span className="tabular-nums">
+              {Math.max(0, tokens - cachedTokens.read - cachedTokens.written).toLocaleString()}
+            </span>
+          </Field>
+          <Field label={gt({ context: "tokens read from or written to the prompt cache" })`Cache`}>
+            <span className="tabular-nums">
+              {gt`${{ tokens: cachedTokens.read.toLocaleString() }} read`}
+              {cachedTokens.written > 0
+                ? ` · ${gt`${{ tokens: cachedTokens.written.toLocaleString() }} written`}`
+                : null}
+            </span>
+          </Field>
+        </>
+      )}
+    </>
   );
 }
 
 /**
- * A delegate's record carries no usage, but its own thread reports it turn by turn. Input counts
- * every cache read, so the total is what the provider processed, not the size of the context.
- * A long thread loads only its recent turns, so the sum is a floor and says so.
+ * An agent whose record carries no usage still reports it turn by turn on its own thread. A long
+ * thread loads only its recent turns, so the sum is a floor and says so.
  */
-function ThreadTokens({ node }: { readonly node: AgentRunNode }) {
-  const gt = useGT();
+function ThreadTokenFields({ node }: { readonly node: AgentRunNode }) {
   const { environmentId, threadId } = node.ref;
   const turns = useQuietThreadProjection(
     threadId === null ? null : scopeThreadRef(environmentId, threadId),
   )?.projection.providerTurns;
-  const reported = (turns ?? []).flatMap((turn) => turn.turnTokenUsage ?? []);
-  if (reported.length === 0) return <Unknown />;
-  const tokens = reported.reduce(
-    (sum, usage) => sum + (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0),
-    0,
-  );
-  return (
-    <>
-      <Tokens tokens={tokens} />
-      <span className="text-muted-foreground"> · {gt`at least, from its loaded turns`}</span>
-    </>
-  );
+  const totals = turnTokenTotals(turns ?? []);
+  return <TokenFields {...totals} tokensAtLeast={totals.tokens !== null} />;
 }
 
 export function AgentRunDetail({
@@ -307,13 +340,15 @@ export function AgentRunDetail({
             ) : null}
           </Field>
         ) : null}
-        <Field label={gt`Tokens`}>
-          {node.tokens === null && node.ref.threadId !== null && node.kind !== "root" ? (
-            <ThreadTokens node={node} />
-          ) : (
-            <Tokens tokens={node.tokens} />
-          )}
-        </Field>
+        {node.tokens === null && node.ref.threadId !== null && node.kind !== "root" ? (
+          <ThreadTokenFields node={node} />
+        ) : (
+          <TokenFields
+            tokens={node.tokens}
+            cachedTokens={node.cachedTokens}
+            tokensAtLeast={node.tokensAtLeast}
+          />
+        )}
         <Field label={gt`Tool calls`}>
           {node.toolCalls === null ? (
             <Unknown />

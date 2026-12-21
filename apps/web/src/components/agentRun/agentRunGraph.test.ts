@@ -295,6 +295,51 @@ describe("buildAgentRunGraph", () => {
     expect(graph.counts).toMatchObject({ tokensKnown: 0, tokensReporting: 0 });
   });
 
+  it("the run total splits out the cache and adds the orchestrator's own turns", () => {
+    const turn = (usage: object) =>
+      ({
+        turnTokenUsage: {
+          usageScope: "main_agent",
+          usageStatus: "complete",
+          hasSubagents: false,
+          ...usage,
+        },
+      }) as NonNullable<Parameters<typeof buildAgentRunGraph>[0]["rootTurns"]>[number];
+    const graph = buildAgentRunGraph({
+      root: rootRef,
+      shells: [shell("root")],
+      rootSubagents: [
+        record("delegate", {
+          origin: "app_owned",
+          status: "completed",
+          completedAt: at(T0),
+          usage: { totalTokens: 1_000, cachedInputTokens: 700, cacheCreationTokens: 250 },
+        }),
+        record("native", { usage: { totalTokens: 400, toolUses: 2 } }),
+      ],
+      rootTurns: [
+        turn({ inputTokens: 90, outputTokens: 10, cachedInputTokens: 60 }),
+        turn({ inputTokens: 5_000, outputTokens: 1, localCommand: true }),
+      ],
+    });
+    expect(graph.nodes.get("s:delegate")?.cachedTokens).toEqual({ read: 700, written: 250 });
+    expect(graph.nodes.get("s:native")).toMatchObject({ tokens: 400, cachedTokens: null });
+    expect(graph.nodes.get("t:root")).toMatchObject({
+      tokens: 100,
+      cachedTokens: { read: 60, written: 0 },
+      tokensAtLeast: true,
+    });
+    expect(graph.counts).toMatchObject({
+      tokensKnown: 1_500,
+      tokensReporting: 2,
+      tokensCached: 1_010,
+      tokensUnsplit: 400,
+      tokensAtLeast: true,
+    });
+    const windowed = agentRunGraphSince(graph, Date.parse(T0) + 1).graph;
+    expect(windowed.counts).toMatchObject({ tokensKnown: 400, tokensAtLeast: false });
+  });
+
   it("an idle child omitted from the shell flags mayHaveMore; its record still shows", () => {
     const graph = buildAgentRunGraph({
       root: rootRef,

@@ -8772,7 +8772,13 @@
   "74947cb2862c7abb": "Fold idle time",
   "4e5c5d250ba6d8fc": "unknown",
   "67d2a63f7e9cb961": "Running now",
+  "f22f04439026c7a9": "トークン",
   "6fe3cd688ef78360": "at least, from its loaded turns",
+  "2a2856872e16e9e9": "total only, the provider does not split out the cache",
+  "a8405ef850cc5914": "New",
+  "cefe7ff1504c350d": "Cache",
+  "7cd44b615a5f176e": [["tokens"], " read"],
+  "43d218231cd37785": [["tokens"], " written"],
   "82da957e7e4f0b27": "ワークフローを停止できませんでした",
   "00dc6c25d399e444": "Could not stop agent",
   "a069b8e067b76254": "Waiting for you",
@@ -8792,7 +8798,6 @@
   "d62e303c6e290f10": "Attempt",
   "2a5a8df8e48a6371": "Progress",
   "9df234c85ea4dd13": "実行",
-  "f22f04439026c7a9": "トークン",
   "ba2e438fdf4bed98": "ツール呼び出し",
   "498919a0542a5d2b": "Goal",
   "094275ce656c1594": "Launched by",
@@ -8815,19 +8820,23 @@
   "aa275eaa4a8cd621": "Lanes",
   "e7c9d04bef034ebc": "Live",
   "9254f0c4d028c1e5": "inferred",
-  "1599ce261351feb9": [
-    ["tokens"],
-    " tokens, ",
+  "5103ac1dd848f0c4": "Tokens unknown",
+  "6e13d6b9cd381005": ["Agents in this window: ", ["tokens"], " tokens"],
+  "bc1d2cba27cea1dc": ["Run total: at least ", ["tokens"], " tokens"],
+  "5af6dbac9216efb4": ["Run total: ", ["tokens"], " tokens"],
+  "f60bbafcf768b27a": [["tokens"], " new"],
+  "b93676e059b01677": [["tokens"], " cache"],
+  "a772e6c16fdef9cc": [["tokens"], " not split"],
+  "c4049642283792f2": [
     [
       "count",
       "plural",
       {
-        "one": ["reported by ", ["count"], " agent"],
-        "other": ["reported by ", ["count"], " agents"]
+        "one": [["count"], " agent reporting"],
+        "other": [["count"], " agents reporting"]
       }
     ]
   ],
-  "5103ac1dd848f0c4": "Tokens unknown",
   "702991d004304b1c": "待機中",
   "6c74487dadaae8c4": "does not block",
   "7b0aa21dde485b57": "Open",

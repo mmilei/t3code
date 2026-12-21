@@ -267,6 +267,20 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       staleTimeMs: 0,
       idleTtlMs: 0,
     }),
+    // Every subagent record of a thread, bodies compacted. The thread stream carries only the
+    // records of its loaded turns, so a long orchestrator's older agents are read here.
+    threadSubagents: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:thread-subagents",
+      tag: ORCHESTRATION_V2_WS_METHODS.getThreadProjection,
+      execute: (input) =>
+        request(ORCHESTRATION_V2_WS_METHODS.getThreadProjection, {
+          ...input,
+          fields: ["subagents"],
+          compactItemBodies: true,
+        }),
+      staleTimeMs: 0,
+      idleTtlMs: 0,
+    }),
     // Read right before deleting a worktree, so never served from cache.
     worktreeThreadIds: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:orchestration:worktree-thread-ids",
