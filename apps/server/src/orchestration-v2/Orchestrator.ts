@@ -16815,10 +16815,16 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
       const reportedUsage = childProjection.providerTurns.flatMap((turn) => {
         const { inputTokens, outputTokens } = turn.turnTokenUsage ?? {};
-        return inputTokens === undefined && outputTokens === undefined
+        return turn.turnTokenUsage === undefined ||
+          turn.turnTokenUsage.localCommand === true ||
+          (inputTokens === undefined && outputTokens === undefined)
           ? []
-          : [(inputTokens ?? 0) + (outputTokens ?? 0)];
+          : [turn.turnTokenUsage];
       });
+      // A turn that leaves the cache counts out would make the sums a floor, so they are dropped.
+      const cacheReported = reportedUsage.every((usage) => usage.cachedInputTokens !== undefined);
+      const sumOf = (pick: (usage: (typeof reportedUsage)[number]) => number | undefined) =>
+        reportedUsage.reduce((sum, usage) => sum + (pick(usage) ?? 0), 0);
       const updatedTask: OrchestrationV2Subagent = {
         ...task,
         providerThreadId: childRun.providerThreadId,
@@ -16828,7 +16834,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         updatedAt: now,
         ...(reportedUsage.length === 0
           ? {}
-          : { usage: { totalTokens: reportedUsage.reduce((sum, tokens) => sum + tokens, 0) } }),
+          : {
+              usage: {
+                totalTokens: sumOf((usage) => (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)),
+                ...(cacheReported
+                  ? {
+                      cachedInputTokens: sumOf((usage) => usage.cachedInputTokens),
+                      cacheCreationTokens: sumOf((usage) => usage.cacheCreationTokens),
+                    }
+                  : {}),
+              },
+            }),
         // The cancelling parent gets no wake, and the task records the run it settled from.
         ...(cancelled
           ? {

@@ -533,6 +533,8 @@ it.layer(layerTest)("delegated completion delivery repairs", (it) => {
                   hasSubagents: false,
                   inputTokens: 1_000,
                   outputTokens: 234,
+                  cachedInputTokens: 700,
+                  cacheCreationTokens: 250,
                 },
               },
             },
@@ -561,7 +563,11 @@ it.layer(layerTest)("delegated completion delivery repairs", (it) => {
         const finished = yield* orchestrator.getThreadProjection(threadId);
         const lateTask = finished.subagents.find((task) => task.id === delegated.id)!;
         assert.equal(lateTask.status, "completed");
-        assert.deepEqual(lateTask.usage, { totalTokens: 1_234 });
+        assert.deepEqual(lateTask.usage, {
+          totalTokens: 1_234,
+          cachedInputTokens: 700,
+          cacheCreationTokens: 250,
+        });
         assert.isNotNull(lateTask.result);
         assert.equal(lateTask.completionDelivery?.state, "disposed");
         assert.deepEqual(finished.runs, newer.runs);

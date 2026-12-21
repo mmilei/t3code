@@ -1154,6 +1154,9 @@ export const OrchestrationV2Subagent = Schema.Struct({
   usage: Schema.optional(
     Schema.Struct({
       totalTokens: NonNegativeInt,
+      // Parts of totalTokens read from and written to the prompt cache; absent when unreported.
+      cachedInputTokens: Schema.optional(NonNegativeInt),
+      cacheCreationTokens: Schema.optional(NonNegativeInt),
       toolUses: Schema.optional(NonNegativeInt),
       durationMs: Schema.optional(NonNegativeInt),
     }),
@@ -4677,6 +4680,8 @@ export const OrchestrationV2GetThreadProjectionInput = Schema.Struct({
   fields: Schema.optionalKey(Schema.Array(OrchestrationV2ProjectionRecordField)),
   /** Narrow `"subagents"` to one subagent when `fields` includes it. */
   subagentId: Schema.optionalKey(NodeId),
+  /** Compact settled subagent prompts and results to previews when `fields` is a record slice. */
+  compactItemBodies: Schema.optionalKey(Schema.Boolean),
   /** Omit checkpoint file arrays when callers only resolve checkpoint IDs and ordinals. */
   omitCheckpointFiles: Schema.optionalKey(Schema.Boolean),
 });

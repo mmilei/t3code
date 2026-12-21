@@ -25,7 +25,8 @@ export type RuntimeSubagentStatus =
 export interface SubagentUsage {
   readonly totalTokens: number;
   readonly inputTokens?: number;
-  readonly cachedInputTokens?: number;
+  readonly cachedInputTokens?: number | undefined;
+  readonly cacheCreationTokens?: number | undefined;
   readonly outputTokens?: number;
   readonly reasoningOutputTokens?: number;
   readonly toolUses?: number | undefined;
