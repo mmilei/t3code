@@ -168,12 +168,17 @@ const isPullRequestsPanelKey = (threadKey: string) =>
   threadKey.endsWith(":issues-panel") ||
   threadKey.endsWith(":workflows-panel");
 
+export const AGENT_RUN_WINDOWS = ["all", "hour", "four_hours", "last_night", "today"] as const;
+export type AgentRunWindow = (typeof AGENT_RUN_WINDOWS)[number];
+
 export interface ThreadRightPanelState {
   isOpen: boolean;
   activeSurfaceId: string | null;
   surfaces: RightPanelSurface[];
   dismissedDeviceSurfaceIds?: string[];
   maximized?: true;
+  /** The Agents tab's time window; absent means the whole run. */
+  agentRunWindow?: Exclude<AgentRunWindow, "all">;
   proactiveDiffTurnId?: RunId;
 }
 
@@ -308,6 +313,7 @@ interface RightPanelStoreState {
   show: (ref: ScopedThreadRef) => void;
   close: (ref: ScopedThreadRef) => void;
   setMaximized: (ref: ScopedThreadRef, maximized: boolean) => void;
+  setAgentRunWindow: (ref: ScopedThreadRef, agentRunWindow: AgentRunWindow) => void;
   toggleVisibility: (ref: ScopedThreadRef) => void;
   toggle: (
     ref: ScopedThreadRef,
@@ -543,6 +549,7 @@ const updateThreadStateMap = (
     next.activeSurfaceId === null &&
     next.surfaces.length === 0 &&
     !next.dismissedDeviceSurfaceIds?.length &&
+    next.agentRunWindow === undefined &&
     next.proactiveDiffTurnId === undefined
   ) {
     if (!(threadKey in byThreadKey)) return byThreadKey;
@@ -942,6 +949,10 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                       }
                     : {}),
                   ...(validThreadState?.maximized === true ? { maximized: true as const } : {}),
+                  ...(validThreadState?.agentRunWindow !== undefined &&
+                  AGENT_RUN_WINDOWS.includes(validThreadState.agentRunWindow)
+                    ? { agentRunWindow: validThreadState.agentRunWindow }
+                    : {}),
                 },
               ];
             }),
@@ -1611,6 +1622,14 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             if ((current.maximized ?? false) === maximized) return current;
             const { maximized: _maximized, ...rest } = current;
             return maximized ? { ...rest, maximized: true } : rest;
+          }),
+        ),
+      setAgentRunWindow: (ref, agentRunWindow) =>
+        set((state) =>
+          automaticUpdate(state, scopedThreadKey(ref), (current) => {
+            if ((current.agentRunWindow ?? "all") === agentRunWindow) return current;
+            const { agentRunWindow: _agentRunWindow, ...rest } = current;
+            return agentRunWindow === "all" ? rest : { ...rest, agentRunWindow };
           }),
         ),
       toggleVisibility: (ref) =>

@@ -5,7 +5,11 @@ import {
   type RuntimeSubagentStatus,
 } from "@t3tools/client-runtime/state/subagentRuntime";
 import { resolveThreadListStatus } from "@t3tools/client-runtime/state/thread-status";
-import { ThreadId, type OrchestrationV2Subagent } from "@t3tools/contracts";
+import {
+  ThreadId,
+  type OrchestrationV2Subagent,
+  type OrchestrationV2ThreadProjection,
+} from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
 import type {
@@ -117,6 +121,35 @@ function needsFromShell(shell: EnvironmentThreadShell, status: AgentRunStatus): 
   return { kind: "guest", sinceMs: null, blocking: null };
 }
 
+/**
+ * What a thread's turns report. Input already counts cache reads and writes, so they are parts of
+ * the total, never added to it. The split is dropped when any turn leaves it out.
+ */
+export function turnTokenTotals(
+  turns: OrchestrationV2ThreadProjection["providerTurns"],
+): Pick<AgentRunNode, "tokens" | "cachedTokens"> {
+  const reported = turns.flatMap((turn) => {
+    const usage = turn.turnTokenUsage;
+    return usage === undefined ||
+      usage.localCommand === true ||
+      (usage.inputTokens === undefined && usage.outputTokens === undefined)
+      ? []
+      : [usage];
+  });
+  if (reported.length === 0) return { tokens: null, cachedTokens: null };
+  const sum = (pick: (usage: (typeof reported)[number]) => number | undefined) =>
+    reported.reduce((total, usage) => total + (pick(usage) ?? 0), 0);
+  return {
+    tokens: sum((usage) => (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)),
+    cachedTokens: reported.every((usage) => usage.cachedInputTokens !== undefined)
+      ? {
+          read: sum((usage) => usage.cachedInputTokens),
+          written: sum((usage) => usage.cacheCreationTokens),
+        }
+      : null,
+  };
+}
+
 const isTerminalView = (status: AgentRunStatus) =>
   status === "done" || status === "failed" || status === "stopped";
 
@@ -129,6 +162,8 @@ const nodeOf = (
   endedAtMs: null,
   needs: null,
   tokens: null,
+  cachedTokens: null,
+  tokensAtLeast: false,
   toolCalls: null,
   phase: null,
   attempt: null,
@@ -231,6 +266,7 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
   };
 
   const rootStatus = rootShell === undefined ? "unknown" : statusFromShell(rootShell);
+  const rootTokens = turnTokenTotals(input.rootTurns ?? []);
   add(
     nodeOf({
       id: rootId,
@@ -239,6 +275,8 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
       title: nonEmpty(rootShell?.title) ?? rootThreadId,
       status: rootStatus,
       ...(rootShell === undefined ? {} : shellFields(rootShell, rootStatus)),
+      ...rootTokens,
+      tokensAtLeast: rootTokens.tokens !== null,
       ref: {
         environmentId,
         threadId: rootThreadId,
@@ -298,6 +336,13 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
         needs: fromShell?.needs ?? null,
         tokens:
           usages.length === 0 ? null : usages.reduce((sum, usage) => sum + usage.totalTokens, 0),
+        cachedTokens:
+          usages.length > 0 && usages.every((usage) => usage.cachedInputTokens !== undefined)
+            ? {
+                read: usages.reduce((sum, usage) => sum + (usage.cachedInputTokens ?? 0), 0),
+                written: usages.reduce((sum, usage) => sum + (usage.cacheCreationTokens ?? 0), 0),
+              }
+            : null,
         toolCalls: usages.some((usage) => usage.toolUses !== undefined)
           ? usages.reduce((sum, usage) => sum + (usage.toolUses ?? 0), 0)
           : null,
@@ -516,35 +561,46 @@ export function buildAgentRunGraph(input: AgentRunGraphInput): AgentRunGraph {
     goal: rootShell?.goal ?? null,
     unlinked,
     mayHaveMore,
-    counts: countsOf(rootId, nodes, childrenOf),
+    counts: countsOf(rootId, nodes, childrenOf, true),
   };
 }
 
+/** `withRoot` adds what the orchestrator itself spent, which no time window can cut. */
 function countsOf(
   rootId: string,
   nodes: ReadonlyMap<string, AgentRunNode>,
   childrenOf: ReadonlyMap<string, ReadonlyArray<string>>,
+  withRoot: boolean,
 ): AgentRunGraph["counts"] {
   // A workflow's own total already includes its agents, so it counts only when none of them report.
-  let tokensKnown = 0;
-  let tokensReporting = 0;
+  const tokens = {
+    tokensKnown: 0,
+    tokensReporting: 0,
+    tokensCached: 0,
+    tokensUnsplit: 0,
+    tokensAtLeast: false,
+  };
   const counts = { launched: 0, working: 0, needsYou: 0, failed: 0, done: 0 };
   for (const node of nodes.values()) {
     if (node.status === "needs_you") counts.needsYou += 1;
-    if (node.id === rootId) continue;
-    counts.launched += 1;
-    if (node.status === "working" || node.status === "preparing") counts.working += 1;
-    else if (node.status === "failed") counts.failed += 1;
-    else if (node.status === "done") counts.done += 1;
+    const isRoot = node.id === rootId;
+    if (!isRoot) {
+      counts.launched += 1;
+      if (node.status === "working" || node.status === "preparing") counts.working += 1;
+      else if (node.status === "failed") counts.failed += 1;
+      else if (node.status === "done") counts.done += 1;
+    }
     const coveredByAgents =
       node.kind === "workflow" &&
       (childrenOf.get(node.id) ?? []).some((id) => nodes.get(id)?.tokens != null);
-    if (node.tokens !== null && !coveredByAgents) {
-      tokensKnown += node.tokens;
-      tokensReporting += 1;
-    }
+    if (node.tokens === null || coveredByAgents || (isRoot && !withRoot)) continue;
+    tokens.tokensKnown += node.tokens;
+    if (!isRoot) tokens.tokensReporting += 1;
+    if (node.cachedTokens === null) tokens.tokensUnsplit += node.tokens;
+    else tokens.tokensCached += node.cachedTokens.read + node.cachedTokens.written;
+    tokens.tokensAtLeast ||= node.tokensAtLeast;
   }
-  return { ...counts, tokensKnown, tokensReporting };
+  return { ...counts, ...tokens };
 }
 
 const isOpenView = (status: AgentRunStatus) =>
@@ -577,7 +633,10 @@ export function agentRunGraphSince(
     return stays;
   };
   keep(graph.rootId);
-  if (earlier === 0) return { graph, earlier };
+  if (earlier === 0) {
+    const counts = countsOf(graph.rootId, graph.nodes, graph.childrenOf, false);
+    return { graph: { ...graph, counts }, earlier };
+  }
   const nodes = new Map(
     [...graph.nodes.keys()].flatMap((id) => kept.get(id) ?? []).map((node) => [node.id, node]),
   );
@@ -588,7 +647,12 @@ export function agentRunGraphSince(
     ),
   );
   return {
-    graph: { ...graph, nodes, childrenOf, counts: countsOf(graph.rootId, nodes, childrenOf) },
+    graph: {
+      ...graph,
+      nodes,
+      childrenOf,
+      counts: countsOf(graph.rootId, nodes, childrenOf, false),
+    },
     earlier,
   };
 }

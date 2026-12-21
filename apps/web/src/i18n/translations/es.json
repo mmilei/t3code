@@ -9255,7 +9255,13 @@
   "74947cb2862c7abb": "Plegar los silencios",
   "4e5c5d250ba6d8fc": "desconocido",
   "67d2a63f7e9cb961": "Corriendo ahora",
+  "f22f04439026c7a9": "Tokens",
   "6fe3cd688ef78360": "como mínimo, según sus turnos cargados",
+  "2a2856872e16e9e9": "solo el total, el proveedor no separa la caché",
+  "a8405ef850cc5914": "Nuevos",
+  "cefe7ff1504c350d": "Caché",
+  "7cd44b615a5f176e": [["tokens"], " leídos"],
+  "43d218231cd37785": [["tokens"], " escritos"],
   "82da957e7e4f0b27": "No se pudo detener el flujo de trabajo",
   "00dc6c25d399e444": "No se pudo parar el agente",
   "a069b8e067b76254": "Esperando por vos",
@@ -9275,7 +9281,6 @@
   "d62e303c6e290f10": "Intento",
   "2a5a8df8e48a6371": "Progreso",
   "9df234c85ea4dd13": "Ejecuciones",
-  "f22f04439026c7a9": "Tokens",
   "ba2e438fdf4bed98": "Llamadas a herramientas",
   "498919a0542a5d2b": "Objetivo",
   "094275ce656c1594": "Lanzado por",
@@ -9298,19 +9303,23 @@
   "aa275eaa4a8cd621": "Carriles",
   "e7c9d04bef034ebc": "En vivo",
   "9254f0c4d028c1e5": "inferido",
-  "1599ce261351feb9": [
-    ["tokens"],
-    " tokens, ",
+  "5103ac1dd848f0c4": "Tokens desconocidos",
+  "6e13d6b9cd381005": ["Agentes en esta ventana: ", ["tokens"], " tokens"],
+  "bc1d2cba27cea1dc": ["Total de la corrida: al menos ", ["tokens"], " tokens"],
+  "5af6dbac9216efb4": ["Total de la corrida: ", ["tokens"], " tokens"],
+  "f60bbafcf768b27a": [["tokens"], " nuevos"],
+  "b93676e059b01677": [["tokens"], " de caché"],
+  "a772e6c16fdef9cc": [["tokens"], " sin desglose"],
+  "c4049642283792f2": [
     [
       "count",
       "plural",
       {
-        "one": ["reportado por ", ["count"], " agente"],
-        "other": ["reportado por ", ["count"], " agentes"]
+        "one": [["count"], " agente informa"],
+        "other": [["count"], " agentes informan"]
       }
     ]
   ],
-  "5103ac1dd848f0c4": "Tokens desconocidos",
   "702991d004304b1c": "esperando",
   "6c74487dadaae8c4": "no bloquea",
   "7b0aa21dde485b57": "Abrir",

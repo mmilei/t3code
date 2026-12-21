@@ -3,7 +3,12 @@ import { CheckIcon, ChevronRightIcon, HandIcon, Maximize2Icon, NetworkIcon } fro
 import { msg, part, plural, useGT, useMessages, type Msg } from "gt-react";
 import { useState } from "react";
 
-import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
+import {
+  AGENT_RUN_WINDOWS as WINDOWS,
+  selectThreadRightPanelState,
+  useRightPanelStore,
+  type AgentRunWindow,
+} from "../../rightPanelStore";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -24,9 +29,6 @@ import type {
 import { useAgentRunGraph } from "./useAgentRunGraph";
 
 type AgentRunView = "lanes" | "flow";
-
-const WINDOWS = ["all", "hour", "four_hours", "last_night", "today"] as const;
-type AgentRunWindow = (typeof WINDOWS)[number];
 
 const WINDOW_LABEL: Record<AgentRunWindow, string | Msg> = {
   all: msg({ context: "agents time window" })`Whole run`,
@@ -185,19 +187,72 @@ function SummaryBar({
             {mode === "goal" ? null : <span>{gt`inferred`}</span>}
           </span>
         ))}
-        <span className="tabular-nums">
-          {counts.tokensReporting > 0
-            ? gt`${{ tokens: formatAgentTokens(counts.tokensKnown) }} tokens, ${plural(
-                { count: counts.tokensReporting },
-                {
-                  one: part`reported by ${{ count: counts.tokensReporting }} agent`,
-                  other: part`reported by ${{ count: counts.tokensReporting }} agents`,
-                },
-              )}`
-            : gt`Tokens unknown`}
-        </span>
+        <RunTokens counts={counts} windowed={timeWindow !== "all"} />
       </div>
     </div>
+  );
+}
+
+/**
+ * What the run spent, with the share that was only cache traffic split out. A time window cannot
+ * cut the orchestrator's own turns, so inside one the figure covers the agents alone.
+ */
+function RunTokens({
+  counts,
+  windowed,
+}: {
+  readonly counts: AgentRunGraph["counts"];
+  readonly windowed: boolean;
+}) {
+  const gt = useGT();
+  if (counts.tokensKnown === 0) return <span>{gt`Tokens unknown`}</span>;
+  const tokens = formatAgentTokens(counts.tokensKnown);
+  const fresh = Math.max(0, counts.tokensKnown - counts.tokensCached - counts.tokensUnsplit);
+  const split = counts.tokensUnsplit < counts.tokensKnown;
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+      <span className="font-medium text-foreground">
+        {windowed
+          ? gt`Agents in this window: ${{ tokens }} tokens`
+          : counts.tokensAtLeast
+            ? gt`Run total: at least ${{ tokens }} tokens`
+            : gt`Run total: ${{ tokens }} tokens`}
+      </span>
+      {split ? (
+        <>
+          <span aria-hidden>·</span>
+          <span>{gt({
+            context: "tokens not from the cache",
+          })`${{ tokens: formatAgentTokens(fresh) }} new`}</span>
+          <span aria-hidden>·</span>
+          <span>{gt({
+            context: "tokens read from or written to the prompt cache",
+          })`${{ tokens: formatAgentTokens(counts.tokensCached) }} cache`}</span>
+        </>
+      ) : null}
+      {counts.tokensUnsplit > 0 ? (
+        <>
+          <span aria-hidden>·</span>
+          <span>{gt({
+            context: "tokens whose provider gives no cache breakdown",
+          })`${{ tokens: formatAgentTokens(counts.tokensUnsplit) }} not split`}</span>
+        </>
+      ) : null}
+      {counts.tokensReporting > 0 ? (
+        <>
+          <span aria-hidden>·</span>
+          <span>
+            {gt`${plural(
+              { count: counts.tokensReporting },
+              {
+                one: part`${{ count: counts.tokensReporting }} agent reporting`,
+                other: part`${{ count: counts.tokensReporting }} agents reporting`,
+              },
+            )}`}
+          </span>
+        </>
+      ) : null}
+    </span>
   );
 }
 
@@ -428,14 +483,20 @@ export default function AgentRunPanel({ threadRef, visible }: AgentRunPanelProps
     loadMoreFailed,
   } = useAgentRunGraph(threadRef, visible);
   const [view, setView] = useState<AgentRunView>("lanes");
-  // The start is fixed when the window is picked: a start that slid with the clock would drop
-  // rows out from under the user.
+  // The start is fixed when the window is picked or the tab opens: a start that slid with the
+  // clock would drop rows out from under the user.
   const [timeWindow, setWindow] = useState<{
     readonly key: AgentRunWindow;
     readonly sinceMs: number | null;
-  }>({ key: "all", sinceMs: null });
-  const pickWindow = (key: AgentRunWindow) =>
+  }>(() => {
+    const { byThreadKey } = useRightPanelStore.getState();
+    const key = selectThreadRightPanelState(byThreadKey, threadRef).agentRunWindow ?? "all";
+    return { key, sinceMs: windowStart(key, Date.now()) };
+  });
+  const pickWindow = (key: AgentRunWindow) => {
     setWindow({ key, sinceMs: windowStart(key, Date.now()) });
+    useRightPanelStore.getState().setAgentRunWindow(threadRef, key);
+  };
   const { graph, earlier } = agentRunGraphSince(whole, timeWindow.sinceMs);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId === null ? null : (graph.nodes.get(selectedId) ?? null);
