@@ -132,7 +132,7 @@ function TokenFields({ tokens, cachedTokens, tokensAtLeast }: TokenFigures) {
         {cachedTokens === null ? (
           <span className="text-muted-foreground">
             {" · "}
-            {gt`total only, the provider does not split out the cache`}
+            {gt`total only, no cache breakdown`}
           </span>
         ) : null}
       </Field>
