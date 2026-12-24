@@ -62,6 +62,7 @@ function statusFromShell(shell: EnvironmentThreadShell): AgentRunStatus {
   switch (resolveThreadListStatus(shell)) {
     case "approval":
     case "request":
+    case "action":
       return "needs_you";
     case "input":
       return shell.lineage.relationshipToParent === "subagent" &&

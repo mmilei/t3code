@@ -1,12 +1,18 @@
+import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import { useState } from "react";
 
-import { useQuietThreadProjection, useThreadShells } from "../../state/entities";
+import { useQuietThreadProjection } from "../../state/entities";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
+import { environmentThreadShells } from "../../state/threads";
 import { buildAgentRunGraph } from "./agentRunGraph";
+
+const NO_THREAD_SHELLS = Atom.make<ReadonlyArray<EnvironmentThreadShell>>([]);
 
 /**
  * The orchestrator's descendants, from the shells the app already holds plus the root's own
@@ -15,7 +21,10 @@ import { buildAgentRunGraph } from "./agentRunGraph";
  * shows; without them a long thread's older agents have no record and show as bare threads.
  */
 export function useAgentRunGraph(threadRef: ScopedThreadRef, enabled: boolean) {
-  const shells = useThreadShells(enabled);
+  // Complete on purpose: a thread the sidebar's tag filter hides is still an agent of this run.
+  const shells = useAtomValue(
+    enabled ? environmentThreadShells.threadShellsAtom : NO_THREAD_SHELLS,
+  );
   const projection = useQuietThreadProjection(enabled ? threadRef : null)?.projection ?? null;
   const key = scopedThreadKey(threadRef);
   const [familyKey, setFamilyKey] = useState<string | null>(null);
