@@ -1303,7 +1303,7 @@ it.effect(
 
         // Work that ends without a provider event leaves the next idle check to notice.
         yield* Ref.set(backgroundWork, false);
-        yield* TestClock.adjust("2 minutes");
+        yield* TestClock.adjust("60 minutes");
         assert.isFalse(yield* manager.isLive(providerSessionId));
         assert.isTrue(yield* Deferred.isDone(updated));
       }).pipe(
@@ -1725,7 +1725,8 @@ it.effect.each([
         yield* TestClock.adjust(minutes * 60_000 - 1_000);
         assert.isTrue(yield* manager.isLive(providerSessionId));
         if (viewed) {
-          assert.deepEqual((yield* Ref.get(state)).unloadedNativeThreadIds, ["before-clear"]);
+          // With an hour of idle time the earlier conversation leaves together with the session.
+          assert.deepEqual((yield* Ref.get(state)).unloadedNativeThreadIds, []);
         }
         yield* TestClock.adjust("1 second");
         assert.isFalse(yield* manager.isLive(providerSessionId));
@@ -1780,24 +1781,24 @@ it.effect.each(["completed", "stalled"] as const)(
         }).pipe(Effect.scoped, Effect.forkChild);
 
         yield* Deferred.await(started);
-        yield* TestClock.adjust("2 minutes");
+        yield* TestClock.adjust("60 minutes");
         assert.isTrue(yield* manager.isLive(providerSessionId));
         if (outcome === "completed") {
           yield* Deferred.succeed(finish, undefined);
           const prepared = yield* Fiber.join(preparing);
           // A ready copy is lost with its session, so the pin holds until the copy is discarded.
-          yield* TestClock.adjust("2 minutes");
+          yield* TestClock.adjust("60 minutes");
           assert.isTrue(yield* manager.isLive(providerSessionId));
           yield* runtime.discardPreparedCompaction!(prepared!);
         }
-        yield* TestClock.adjust(outcome === "stalled" ? "4 minutes" : "2 minutes");
+        yield* TestClock.adjust(outcome === "stalled" ? "120 minutes" : "60 minutes");
         assert.isFalse(yield* manager.isLive(providerSessionId));
       }).pipe(
         Effect.provide(
           layerTest({
             state,
             capabilities: ExclusiveCapabilities,
-            maxIdlePinMs: 4 * 60_000,
+            maxIdlePinMs: 120 * 60_000,
             prepareCompaction: () =>
               Deferred.succeed(started, undefined).pipe(
                 Effect.andThen(Deferred.await(finish)),
@@ -2491,7 +2492,7 @@ it.effect.each([
         assert.deepEqual((yield* Ref.get(state)).unloadedNativeThreadIds, ["native-thread"]);
 
         yield* manager.detach({ providerSessionId, threadId: secondThreadId });
-        yield* TestClock.adjust("2 minutes");
+        yield* TestClock.adjust("60 minutes");
         assert.equal((yield* Ref.get(state)).closeCount, 1);
       });
 
