@@ -7799,10 +7799,14 @@
   "1764defd1d3b1deb": "Appareil",
   "c3117cc485d775d5": "Regardez un simulateur iOS ou un émulateur Android.",
   "e00d3a5841d2ccdc": "Posez une question annexe pendant que ce fil continue de travailler.",
+  "906e639100908bfc": "See the agents this thread launched and who needs you.",
+  "16aac2df70ef2d94": "Agents",
   "39727ba5f67a4a40": ["Fil sur ", ["label"]],
   "f95dc5670367329e": "approbation requise",
   "89d8a5ccb300286d": "réponse requise",
   "d619870e078d6648": "en cours",
+  "93648cc5856da9f4": "needs you",
+  "ea2f97688e0f2812": "agents running",
   "b89d7e6572690055": "Ouvrir une surface",
   "2793dc72905c1a3f": "Ouvrir le navigateur dans un profil",
   "59e0c9a6a91c48b9": ["Fermer ", ["title"]],
@@ -8449,7 +8453,11 @@
           [
             "term",
             "select",
-            { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "demande de modification",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8458,7 +8466,11 @@
           [
             "term",
             "select",
-            { "cr": "demandes de modification", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "demandes de modification",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9291,6 +9303,9 @@
   "516ba3b741c07f77": "Paramètres de lancement du terminal non valides",
   "49413c094f376c9d": "Cet environnement n’a pas pu signaler son utilisation.",
   "78a3c5c5e2ef4710": "Cette connexion ne peut pas modifier les fils ni les projets.",
+  "8d6c7105cc042170": ["Attempt ", ["attempt"]],
+  "0325345a208bc875": "Active",
+  "958b3266afb45674": "Complete",
   "6299380f954608f7": "Impossible de joindre cet environnement. Réessayez.",
   "697606d455431465": "Ce lien de connexion est incomplet",
   "f3232d0fa98c4014": "Fermez cette page et relancez la connexion depuis votre agent.",
@@ -10898,9 +10913,11 @@
   "46a1f59b084a6fbe": "Démarrage",
   "9d5919ee08628e3e": "En cours",
   "e5a415ec6e6134ad": "En file d’attente",
+  "c2f8a8e2f2fd7be8": "Waiting",
   "f138564b2bda6c10": "En attente",
   "3016661cafa0b0f7": "Terminé",
   "af202eef507795c9": "Échec",
+  "0169d95354e7c4a1": "Limit reached",
   "360765e3facc6595": "Arrêté",
   "3b533ffe8f8e843e": "Annulé",
   "10646f7795b3c9a1": "Résolu (natif)",
@@ -10909,6 +10926,13 @@
   "7d547d8ad2bdb1a6": "Remplacé",
   "63cba75f47f3e20a": "Inactif",
   "0591b6893eeba4d0": "Inconnu",
+  "692fd0c1859d1742": "Orchestrator thread",
+  "f87fd8a5b0d9645b": "Thread",
+  "81a5a6549f50c5f0": "Subagent",
+  "184ef2c4573aad26": "Delegated task",
+  "363779273ec2ebb8": "Workflow",
+  "b3a48acd46ad1902": "Workflow agent",
+  "51501c6c2d5a471e": "Background task",
   "318dd11ac35246e4": "Ouvrir la discussion annexe",
   "0f8308bcf13f9677": "Ouvrir le transfert de contexte dans cette discussion",
   "f1026d907399cab9": "Ouvrir le sous-agent",
@@ -10931,6 +10955,16 @@
   "23d9cb78e50a71b5": "Impossible de déconnecter la session de l’agent",
   "4366cec76d6e7174": "Impossible d’arrêter le sous-agent",
   "82da957e7e4f0b27": "Impossible d’arrêter le workflow",
+  "00dc6c25d399e444": "Could not stop agent",
+  "a069b8e067b76254": "Waiting for you",
+  "891eff213602bd66": "Approval request",
+  "d7384fe73b0435f6": "Guest message",
+  "3b20bbf872c432a3": "Input only you can give",
+  "cd510d9826cff631": "Question",
+  "0162c5ca0651a398": "Agent details",
+  "bf0d72f1d1aae1e4": "Close details",
+  "9a726dafca1759f6": "Reply",
+  "5d20adc3859be152": "Stop workflow",
   "7816664d19416de2": ["Fusionner dans ", ["parentTitle"]],
   "4573882893fc6858": "Fusionner dans la conversation source",
   "7de8abc5df9004cc": "Terminez une exécution dans ce fork avant de le fusionner en retour",
@@ -10939,6 +10973,7 @@
   "70072b424c800470": ["Arrêter le sous-agent ", ["threadTitle"]],
   "010274c4de338057": ["Lignée · ", ["runningCount"], " en cours"],
   "205aebd39280171b": "Lignée",
+  "99c95203fe5fca99": "Open agents view",
   "e9cc11706d0f04d4": "Plus d’actions sur le fil",
   "e570baebc968676c": ["Discussions annexes · ", ["runningSideChats"], " en cours"],
   "f3867dc4375508d8": "Discussions annexes",
@@ -10949,6 +10984,7 @@
       "v": "v"
     }
   ],
+  "255d77c713a7e857": "Open agents view",
   "df5fdc7a4d8c2be3": [
     "sur ",
     {
@@ -11168,6 +11204,44 @@
   "3a02a2fef4bc8115": "Activité",
   "2e3883e61e916493": "image",
   "ba2e438fdf4bed98": "Appels d’outils",
+  "498919a0542a5d2b": "Goal",
+  "094275ce656c1594": "Launched by",
+  "46e0b4292cdbc692": "Whole run",
+  "aebfade6f0369932": "Last hour",
+  "5fd02b3e63f5a931": "Last 4 hours",
+  "a81629a0bbba599b": "Since last night",
+  "910f272023c7f6a1": "Today",
+  "d2128d579a02abf8": "Goal",
+  "97292739ca109d64": "Subagents",
+  "28dfd499d6331473": "Workflow",
+  "b00997b1293e9d0f": ["waiting ", ["duration"]],
+  "7485e407e2827750": "Launched",
+  "5ad1fc763290e721": "Working",
+  "ba97e1e3403b0541": "Needs you",
+  "4dcc2b5edd1084fc": "Failed",
+  "173ed27942abcae5": "Time window",
+  "73e8b461a9d43596": "Expand",
+  "f8ab402356dd51da": "Agents view",
+  "aa275eaa4a8cd621": "Lanes",
+  "e7c9d04bef034ebc": "Live",
+  "9254f0c4d028c1e5": "inferred",
+  "5103ac1dd848f0c4": "Tokens unknown",
+  "6e13d6b9cd381005": ["Agents in this window: ", ["tokens"], " tokens"],
+  "bc1d2cba27cea1dc": ["Run total: at least ", ["tokens"], " tokens"],
+  "5af6dbac9216efb4": ["Run total: ", ["tokens"], " tokens"],
+  "f60bbafcf768b27a": [["tokens"], " new"],
+  "b93676e059b01677": [["tokens"], " cache"],
+  "a772e6c16fdef9cc": [["tokens"], " not split"],
+  "c4049642283792f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent reporting"],
+        "other": [["count"], " agents reporting"]
+      }
+    ]
+  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -12925,6 +12999,9 @@
   ],
   "c6cd4fa0f73cfbee": "N’importe qui",
   "74f2a3cac928b01b": "Tout afficher",
+  "4f1819c14a3f6d80": "Needs you",
+  "f8104a4f52d4c1c7": "Asks coordinator",
+  "9ee59ea32d0005e8": "Working",
   "012b7628608bc604": "Aucun projet correspondant.",
   "af7eb4f9c7f0f575": "Filtres",
   "08247dd39b0c85ff": "Assigné",
@@ -13705,7 +13782,17 @@
   "ec4bf0bce12d6b9c": "Association...",
   "3e42814d5a07cf27": "Associer",
   "2fa87a620c5db1e0": "Associer une pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " veut fusionner dans ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " veut fusionner dans ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0132728080519974": [
     "Impossible de copier le lien de la ",
@@ -15364,7 +15451,14 @@
   "90084d8fffa782d8": "Associée par vous",
   "d7ed527e069220cf": "Créée depuis ce fil",
   "8f6d43742110dd63": "Associée par l’agent",
-  "a3d03da7c8b9912e": ["associée", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "associée",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "edd5611a96a67013": "Écartée",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
@@ -15397,10 +15491,24 @@
   "5f029a6440de2840": "Éléments associés indisponibles",
   "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " associée"], "other": [["count"], " associées"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " associée"],
+        "other": [["count"], " associées"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " ouverte"], "other": [["count"], " ouvertes"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ouverte"],
+        "other": [["count"], " ouvertes"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
   "15a560968264b0ed": "Ouvrir",
@@ -15441,6 +15549,16 @@
   "1e4cf3ff5b623253": [["pending"], " sur ", ["total"], " en cours"],
   "d9d94f6262580527": [["actionRequired"], " sur ", ["total"], " en attente d’action"],
   "e9b143ff56fcc911": [["failed"], " en échec"],
+  "6e84250e77d6dc1f": ["Run ", ["number"]],
+  "c777dcec7fc957e8": [["tokens"], " tokens"],
+  "d11c1806deedbd8e": [["duration"], " total"],
+  "b14b687609666ed6": ["Collapse ", ["group"]],
+  "2cdb7b76691b4e99": ["Expand ", ["group"]],
+  "f6d1ad9a8e40a0bb": "Runs",
+  "9387c1ba82b99458": "Show idle time at full length",
+  "74947cb2862c7abb": "Fold idle time",
+  "4e5c5d250ba6d8fc": "unknown",
+  "67d2a63f7e9cb961": "Running now",
   "65188586054eb059": [["failed"], " sur ", ["total"], " en échec"],
   "6ec90227c1607200": "Tous les checks sont passés",
   "60da053abc3c4c8d": [["passed"], " sur ", ["total"], " réussis"],
@@ -15769,6 +15887,18 @@
   "fb985d2dcf1206af": "Suppression",
   "c6ab5df45811c818": "Supprimer",
   "d39f4427827563b3": "Charger plus",
+  "259179fd9ae55489": "This thread has not launched agents",
+  "96166dd1723df901": "When it delegates tasks or launches subagents or a workflow, they appear here live.",
+  "107c1e8d6501dfc6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " earlier run is outside this window"],
+        "other": [["count"], " earlier runs are outside this window"]
+      }
+    ]
+  ],
   "cf976c825778a4fd": "Lister les fournisseurs",
   "4e039697e2ab9f67": "Projet pour les fournisseurs ACP",
   "6d408ae8f8b413c5": "Désactivé",
@@ -16096,7 +16226,16 @@
   "e05df18a60c4310e": "Politique partagée",
   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "seconde",
+        "other": "secondes"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
@@ -18019,6 +18158,10 @@
   "200ff55eaf23c2f1": [["provider"], " n’est pas disponible."],
   "97c143e17621f8a1": "Modèle par défaut non enregistré",
   "c64ab020a8d1c210": "Modèle",
+  "9838eb34872241ee": "does not block the agent",
+  "94523bfa8e6f2ddd": "Phase",
+  "d62e303c6e290f10": "Attempt",
+  "2a5a8df8e48a6371": "Progress",
   "3ff3dc70aa94787d": "Modèle des nouveaux fils de ce projet.",
   "d7aedaf2fd73c419": "Modèle par défaut des nouveaux fils, sélectionné automatiquement. Les projets peuvent le remplacer.",
   "da6b32170d640ab8": "Modèle par défaut des nouveaux fils. Les projets peuvent le remplacer.",
@@ -18883,6 +19026,29 @@
   "916cac37cfe13e64": "Cette action est irréversible.",
   "b0526919863fa87e": "Impossible de mettre à jour la tâche planifiée",
   "93efe2d31392f93f": "En pause",
+  "e2409a74e480d0c1": "Blocked",
+  "8a2bea1df682031d": "Usage limit",
+  "d56b5d20f3e136c6": "Budget limit",
+  "06da0a32f44c91b4": [["count"], " checks"],
+  "4f2ba15ad7694679": ["Last check: ", ["check"]],
+  "a75a2c091cf153eb": "Goal check",
+  "53ae11ac35051433": ["+", ["count"], " more"],
+  "b9ad2fd64b9a969a": "See Lanes",
+  "44623bac71f5fcc8": "Orchestrator",
+  "954242eb6d5e0f05": "Goal",
+  "7ee9027e28b9602e": ["Phase ", ["number"], " · ", ["title"]],
+  "3250618920699ff8": "Subagents",
+  "5048a195949daf6f": "Delegated tasks",
+  "c973b5ca32815eb9": "Workflows",
+  "40ac2f03985ace45": "Workflow agents",
+  "f53228ac960ca2f3": "Background tasks",
+  "0858aabcd1f0ee50": "Threads",
+  "bf7edf693bc77a7d": "Launched",
+  "e39f4d2577290002": "Flow of the agents this thread launched, from left to right",
+  "9c68243aaa01353f": "until met",
+  "539d3b59ca70ebf2": "No signal in T3 for the orchestrator's verification, merge or gate, so they are not drawn.",
+  "e889ecd4b86eec0d": ["Collapse ", ["title"]],
+  "75d04b62348c9c64": ["Expand ", ["title"]],
   "1c4e8f979f5fe1f0": "À l’écoute",
   "9eef6c4b1c023fee": ["Activer ", ["title"]],
   "8e922e5211799412": ["Actions pour ", ["title"]],
@@ -21997,6 +22163,14 @@
   "ad034b5017a756fd": ["Échec sur ", ["machine"]],
   "dc8379827614781d": "mise à jour des fournisseurs",
   "702991d004304b1c": "en attente",
+  "6c74487dadaae8c4": "does not block",
+  "7b0aa21dde485b57": "Open",
+  "2141b335131e33b9": "oldest first",
+  "01efaad6c1339ce3": "Nobody needs you",
+  "cb7bd2f53a3c2d4d": "Origin not recorded",
+  "8a3ed2eaf80f1ded": "Launched by an agent, origin not recorded",
+  "7e8a6d4827b0cf36": "Could not load the rest",
+  "7dd0adaf7dc76e14": "Idle agents may be missing",
   "ff69810de5340bfb": "terminé",
   "165a1c9ccc2ccb64": "échec",
   "34a97cfcb55a8a1b": ["Cette app : ", ["failure"]],
@@ -22321,6 +22495,12 @@
   "d57eef71f53204b9": "Coût",
   "794c799ae95f95cd": "Sans prix",
   "f22f04439026c7a9": "Tokens",
+  "6fe3cd688ef78360": "at least, from its loaded turns",
+  "3f18cca62b9b5cc1": "total only, no cache breakdown",
+  "a8405ef850cc5914": "New",
+  "cefe7ff1504c350d": "Cache",
+  "7cd44b615a5f176e": [["tokens"], " read"],
+  "43d218231cd37785": [["tokens"], " written"],
   "ccc3d1ee721610e0": "Pour 1 M de tokens",
   "d2ab31a194e6bdba": "Succès de cache",
   "b8edb943bfbbf168": [["share"], " du coût"],
@@ -22802,6 +22982,7 @@
   "44d2da5f43eb82da": "Retour à la liste des exécutions",
   "653d4c0672c71cf7": "Annuler l’exécution",
   "d7d74ac6a9f96f6a": "Arrêter",
+  "8061c2e4e7350182": "Type",
   "3ef72248aecef948": ["a duré ", ["duration"]],
   "4de86ef104523c56": [["duration"], " jusqu’ici"],
   "21e5f768537773a1": "Ce que l’exécution a touché",
@@ -23835,8 +24016,21 @@
   "a0a40e4f3b7652dd": ["Entrées du ", ["label"]],
   "6bfbb7478e35f0f6": "dictionnaire",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
   "c626556267b04869": "La dictée n’a pas été envoyée. Sécurisez ou retirez les clés du brouillon d’origine, puis renvoyez-le.",
@@ -23860,11 +24054,21 @@
     " dans les réglages de Gestion de versions."
   ],
   "a21254b9f28477f8": ["Compte ", ["label"], " pour ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Par défaut (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Par défaut (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Par défaut",
   "9074ac3bf0bf490a": [
     "Cet identifiant n’est plus connecté, ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " utilise donc le compte par défaut."
   ],
   "4e1b110c75783939": "Supprimer le remplacement",

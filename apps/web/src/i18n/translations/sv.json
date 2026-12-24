@@ -7690,10 +7690,14 @@
   "1764defd1d3b1deb": "Enhet",
   "c3117cc485d775d5": "Titta på en iOS-simulator eller Android-emulator.",
   "e00d3a5841d2ccdc": "Ställ en sidofråga medan tråden fortsätter arbeta.",
+  "906e639100908bfc": "See the agents this thread launched and who needs you.",
+  "16aac2df70ef2d94": "Agents",
   "39727ba5f67a4a40": ["Tråd på ", ["label"]],
   "f95dc5670367329e": "behöver godkännande",
   "89d8a5ccb300286d": "behöver input",
   "d619870e078d6648": "körs",
+  "93648cc5856da9f4": "needs you",
+  "ea2f97688e0f2812": "agents running",
   "b89d7e6572690055": "Öppna en yta",
   "2793dc72905c1a3f": "Öppna webbläsaren i en profil",
   "59e0c9a6a91c48b9": ["Stäng ", ["title"]],
@@ -8340,7 +8344,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäran", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "ändringsbegäran",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8349,7 +8357,11 @@
           [
             "term",
             "select",
-            { "cr": "ändringsbegäranden", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "ändringsbegäranden",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9185,6 +9197,9 @@
   "516ba3b741c07f77": "Ogiltig indata för terminalstart",
   "49413c094f376c9d": "Den här miljön kunde inte rapportera användning.",
   "78a3c5c5e2ef4710": "Den här anslutningen kan inte ändra trådar eller projekt.",
+  "8d6c7105cc042170": ["Attempt ", ["attempt"]],
+  "0325345a208bc875": "Active",
+  "958b3266afb45674": "Complete",
   "6299380f954608f7": "Kunde inte nå den här miljön. Försök igen.",
   "697606d455431465": "Den här inloggningslänken är ofullständig",
   "f3232d0fa98c4014": "Stäng den här sidan och starta inloggningen igen från din agent.",
@@ -10786,9 +10801,11 @@
   "46a1f59b084a6fbe": "Startar",
   "9d5919ee08628e3e": "Körs",
   "e5a415ec6e6134ad": "I kö",
+  "c2f8a8e2f2fd7be8": "Waiting",
   "f138564b2bda6c10": "Väntar",
   "3016661cafa0b0f7": "Klar",
   "af202eef507795c9": "Misslyckad",
+  "0169d95354e7c4a1": "Limit reached",
   "360765e3facc6595": "Stoppad",
   "3b533ffe8f8e843e": "Återställd",
   "10646f7795b3c9a1": "Löst (inbyggt)",
@@ -10797,6 +10814,13 @@
   "7d547d8ad2bdb1a6": "Ersatt",
   "63cba75f47f3e20a": "Inaktiv",
   "0591b6893eeba4d0": "Okänd",
+  "692fd0c1859d1742": "Orchestrator thread",
+  "f87fd8a5b0d9645b": "Thread",
+  "81a5a6549f50c5f0": "Subagent",
+  "184ef2c4573aad26": "Delegated task",
+  "363779273ec2ebb8": "Workflow",
+  "b3a48acd46ad1902": "Workflow agent",
+  "51501c6c2d5a471e": "Background task",
   "318dd11ac35246e4": "Öppna sidochatt",
   "0f8308bcf13f9677": "Öppna kontextöverföringen i den här chatten",
   "f1026d907399cab9": "Öppna subagent",
@@ -10819,6 +10843,16 @@
   "23d9cb78e50a71b5": "Kunde inte koppla från agentsessionen",
   "4366cec76d6e7174": "Kunde inte stoppa subagenten",
   "82da957e7e4f0b27": "Kunde inte stoppa arbetsflödet",
+  "00dc6c25d399e444": "Could not stop agent",
+  "a069b8e067b76254": "Waiting for you",
+  "891eff213602bd66": "Approval request",
+  "d7384fe73b0435f6": "Guest message",
+  "3b20bbf872c432a3": "Input only you can give",
+  "cd510d9826cff631": "Question",
+  "0162c5ca0651a398": "Agent details",
+  "bf0d72f1d1aae1e4": "Close details",
+  "9a726dafca1759f6": "Reply",
+  "5d20adc3859be152": "Stop workflow",
   "7816664d19416de2": ["Merga tillbaka till ", ["parentTitle"]],
   "4573882893fc6858": "Merga tillbaka till källkonversationen",
   "7de8abc5df9004cc": "Slutför en körning i den här forken innan du mergar tillbaka den",
@@ -10827,6 +10861,7 @@
   "70072b424c800470": ["Stoppa subagenten ", ["threadTitle"]],
   "010274c4de338057": ["Härkomst · ", ["runningCount"], " körs"],
   "205aebd39280171b": "Härkomst",
+  "99c95203fe5fca99": "Open agents view",
   "e9cc11706d0f04d4": "Fler trådåtgärder",
   "e570baebc968676c": ["Sidochattar · ", ["runningSideChats"], " körs"],
   "f3867dc4375508d8": "Sidochattar",
@@ -10837,6 +10872,7 @@
     },
     " misslyckades"
   ],
+  "255d77c713a7e857": "Open agents view",
   "df5fdc7a4d8c2be3": [
     "på ",
     {
@@ -11056,6 +11092,44 @@
   "3a02a2fef4bc8115": "Aktivitet",
   "2e3883e61e916493": "bild",
   "ba2e438fdf4bed98": "Verktygsanrop",
+  "498919a0542a5d2b": "Goal",
+  "094275ce656c1594": "Launched by",
+  "46e0b4292cdbc692": "Whole run",
+  "aebfade6f0369932": "Last hour",
+  "5fd02b3e63f5a931": "Last 4 hours",
+  "a81629a0bbba599b": "Since last night",
+  "910f272023c7f6a1": "Today",
+  "d2128d579a02abf8": "Goal",
+  "97292739ca109d64": "Subagents",
+  "28dfd499d6331473": "Workflow",
+  "b00997b1293e9d0f": ["waiting ", ["duration"]],
+  "7485e407e2827750": "Launched",
+  "5ad1fc763290e721": "Working",
+  "ba97e1e3403b0541": "Needs you",
+  "4dcc2b5edd1084fc": "Failed",
+  "173ed27942abcae5": "Time window",
+  "73e8b461a9d43596": "Expand",
+  "f8ab402356dd51da": "Agents view",
+  "aa275eaa4a8cd621": "Lanes",
+  "e7c9d04bef034ebc": "Live",
+  "9254f0c4d028c1e5": "inferred",
+  "5103ac1dd848f0c4": "Tokens unknown",
+  "6e13d6b9cd381005": ["Agents in this window: ", ["tokens"], " tokens"],
+  "bc1d2cba27cea1dc": ["Run total: at least ", ["tokens"], " tokens"],
+  "5af6dbac9216efb4": ["Run total: ", ["tokens"], " tokens"],
+  "f60bbafcf768b27a": [["tokens"], " new"],
+  "b93676e059b01677": [["tokens"], " cache"],
+  "a772e6c16fdef9cc": [["tokens"], " not split"],
+  "c4049642283792f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent reporting"],
+        "other": [["count"], " agents reporting"]
+      }
+    ]
+  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -12799,6 +12873,9 @@
   ],
   "c6cd4fa0f73cfbee": "Vem som helst",
   "74f2a3cac928b01b": "Visa alla",
+  "4f1819c14a3f6d80": "Needs you",
+  "f8104a4f52d4c1c7": "Asks coordinator",
+  "9ee59ea32d0005e8": "Working",
   "012b7628608bc604": "Inga matchande projekt.",
   "af7eb4f9c7f0f575": "Filter",
   "08247dd39b0c85ff": "Tilldelad",
@@ -13565,7 +13642,17 @@
   "ec4bf0bce12d6b9c": "Länkar...",
   "3e42814d5a07cf27": "Länka",
   "2fa87a620c5db1e0": "Länka pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " vill merga in i ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " vill merga in i ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Kunde inte spara underhållaråtkomst",
   "0132728080519974": [
     "Kunde inte kopiera länken till ",
@@ -15223,7 +15310,14 @@
   "90084d8fffa782d8": "Länkad av dig",
   "d7ed527e069220cf": "Skapad från den här tråden",
   "8f6d43742110dd63": "Länkad av agenten",
-  "a3d03da7c8b9912e": ["länkad", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "länkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Hittad i stacken",
   "edd5611a96a67013": "Avfärdad",
   "3d6039f3e56f6448": "Väntar på värdens status",
@@ -15255,10 +15349,24 @@
   "5f029a6440de2840": "Länkade objekt är inte tillgängliga",
   "f4c3f09d10b451b3": "Trådens miljö är inte tillgänglig.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " länkad"], "other": [["count"], " länkade"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " länkad"],
+        "other": [["count"], " länkade"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " öppen"], "other": [["count"], " öppna"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " öppen"],
+        "other": [["count"], " öppna"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Bevakar: agenten vaknar när kontrollerna är klara, någon kommenterar eller grenen får konflikter",
   "15a560968264b0ed": "Öppna",
@@ -15299,6 +15407,16 @@
   "1e4cf3ff5b623253": [["pending"], " av ", ["total"], " körs"],
   "d9d94f6262580527": [["actionRequired"], " av ", ["total"], " väntar på åtgärd"],
   "e9b143ff56fcc911": [["failed"], " misslyckades"],
+  "6e84250e77d6dc1f": ["Run ", ["number"]],
+  "c777dcec7fc957e8": [["tokens"], " tokens"],
+  "d11c1806deedbd8e": [["duration"], " total"],
+  "b14b687609666ed6": ["Collapse ", ["group"]],
+  "2cdb7b76691b4e99": ["Expand ", ["group"]],
+  "f6d1ad9a8e40a0bb": "Runs",
+  "9387c1ba82b99458": "Show idle time at full length",
+  "74947cb2862c7abb": "Fold idle time",
+  "4e5c5d250ba6d8fc": "unknown",
+  "67d2a63f7e9cb961": "Running now",
   "65188586054eb059": [["failed"], " av ", ["total"], " misslyckas"],
   "6ec90227c1607200": "Alla kontroller godkända",
   "60da053abc3c4c8d": [["passed"], " av ", ["total"], " godkända"],
@@ -15617,6 +15735,18 @@
   "fb985d2dcf1206af": "Tar bort",
   "c6ab5df45811c818": "Ta bort",
   "d39f4427827563b3": "Läs in fler",
+  "259179fd9ae55489": "This thread has not launched agents",
+  "96166dd1723df901": "When it delegates tasks or launches subagents or a workflow, they appear here live.",
+  "107c1e8d6501dfc6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " earlier run is outside this window"],
+        "other": [["count"], " earlier runs are outside this window"]
+      }
+    ]
+  ],
   "cf976c825778a4fd": "Lista leverantörer",
   "4e039697e2ab9f67": "Projekt för ACP-leverantörer",
   "6d408ae8f8b413c5": "Inaktiverad",
@@ -15940,7 +16070,16 @@
   "e05df18a60c4310e": "Delad policy",
   "1a242d5421628927": "Styr om bakgrundsarbete får köras efter att ett prenumererat intervall har utlösts.",
   "77fdf9a4e5c0285d": "Uppdatera status för fjärrgrenar i bakgrunden.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "sekund", "other": "sekunder" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "sekund",
+        "other": "sekunder"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall för leverantörshälsa",
   "bae66b38e31db722": "Uppdatera leverantörernas tillgänglighet, versioner och autentiseringsstatus. Uppdateringar av modellkatalogen följer leverantörens uppdateringskontroller.",
   "4105164e21ea3baf": "Strömövervakning av värd",
@@ -17824,6 +17963,10 @@
   "200ff55eaf23c2f1": [["provider"], " är inte tillgänglig."],
   "97c143e17621f8a1": "Standardmodellen sparades inte",
   "c64ab020a8d1c210": "Modell",
+  "9838eb34872241ee": "does not block the agent",
+  "94523bfa8e6f2ddd": "Phase",
+  "d62e303c6e290f10": "Attempt",
+  "2a5a8df8e48a6371": "Progress",
   "3ff3dc70aa94787d": "Modell för nya trådar i det här projektet.",
   "d7aedaf2fd73c419": "Standardmodell för nya trådar, vald automatiskt. Projekt kan åsidosätta den.",
   "da6b32170d640ab8": "Standardmodell för nya trådar. Projekt kan åsidosätta den.",
@@ -18673,6 +18816,29 @@
   "916cac37cfe13e64": "Det går inte att ångra.",
   "b0526919863fa87e": "Kunde inte uppdatera den schemalagda uppgiften",
   "93efe2d31392f93f": "Pausad",
+  "e2409a74e480d0c1": "Blocked",
+  "8a2bea1df682031d": "Usage limit",
+  "d56b5d20f3e136c6": "Budget limit",
+  "06da0a32f44c91b4": [["count"], " checks"],
+  "4f2ba15ad7694679": ["Last check: ", ["check"]],
+  "a75a2c091cf153eb": "Goal check",
+  "53ae11ac35051433": ["+", ["count"], " more"],
+  "b9ad2fd64b9a969a": "See Lanes",
+  "44623bac71f5fcc8": "Orchestrator",
+  "954242eb6d5e0f05": "Goal",
+  "7ee9027e28b9602e": ["Phase ", ["number"], " · ", ["title"]],
+  "3250618920699ff8": "Subagents",
+  "5048a195949daf6f": "Delegated tasks",
+  "c973b5ca32815eb9": "Workflows",
+  "40ac2f03985ace45": "Workflow agents",
+  "f53228ac960ca2f3": "Background tasks",
+  "0858aabcd1f0ee50": "Threads",
+  "bf7edf693bc77a7d": "Launched",
+  "e39f4d2577290002": "Flow of the agents this thread launched, from left to right",
+  "9c68243aaa01353f": "until met",
+  "539d3b59ca70ebf2": "No signal in T3 for the orchestrator's verification, merge or gate, so they are not drawn.",
+  "e889ecd4b86eec0d": ["Collapse ", ["title"]],
+  "75d04b62348c9c64": ["Expand ", ["title"]],
   "1c4e8f979f5fe1f0": "Lyssnar",
   "9eef6c4b1c023fee": ["Aktivera ", ["title"]],
   "8e922e5211799412": ["Åtgärder för ", ["title"]],
@@ -21763,6 +21929,14 @@
   "ad034b5017a756fd": [["machine"], " misslyckades"],
   "dc8379827614781d": "uppdaterar leverantörer",
   "702991d004304b1c": "väntar",
+  "6c74487dadaae8c4": "does not block",
+  "7b0aa21dde485b57": "Open",
+  "2141b335131e33b9": "oldest first",
+  "01efaad6c1339ce3": "Nobody needs you",
+  "cb7bd2f53a3c2d4d": "Origin not recorded",
+  "8a3ed2eaf80f1ded": "Launched by an agent, origin not recorded",
+  "7e8a6d4827b0cf36": "Could not load the rest",
+  "7dd0adaf7dc76e14": "Idle agents may be missing",
   "ff69810de5340bfb": "klar",
   "165a1c9ccc2ccb64": "misslyckades",
   "34a97cfcb55a8a1b": ["Den här appen: ", ["failure"]],
@@ -22086,6 +22260,12 @@
   "d57eef71f53204b9": "Kostnad",
   "794c799ae95f95cd": "Utan pris",
   "f22f04439026c7a9": "Token",
+  "6fe3cd688ef78360": "at least, from its loaded turns",
+  "3f18cca62b9b5cc1": "total only, no cache breakdown",
+  "a8405ef850cc5914": "New",
+  "cefe7ff1504c350d": "Cache",
+  "7cd44b615a5f176e": [["tokens"], " read"],
+  "43d218231cd37785": [["tokens"], " written"],
   "ccc3d1ee721610e0": "Per 1 M token",
   "d2ab31a194e6bdba": "Cacheträff",
   "b8edb943bfbbf168": [["share"], " av kostnaden"],
@@ -22536,6 +22716,7 @@
   "44d2da5f43eb82da": "Tillbaka till listan över körningar",
   "653d4c0672c71cf7": "Avbryt körningen",
   "d7d74ac6a9f96f6a": "Stoppa",
+  "8061c2e4e7350182": "Type",
   "3ef72248aecef948": ["tog ", ["duration"]],
   "4de86ef104523c56": [["duration"], " hittills"],
   "21e5f768537773a1": "Vad körningen rörde",
@@ -23560,8 +23741,21 @@
   "a0a40e4f3b7652dd": ["Poster i ", ["label"]],
   "6bfbb7478e35f0f6": "ordlistan",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Det gick inte att infoga färdighetens instruktioner. Välj en fullständig, läsbar lokal färdighetsfil.",
   "c626556267b04869": "Dikteringen skickades inte. Spara nycklarna säkert eller ta bort dem från det ursprungliga utkastet och skicka igen.",
@@ -23585,11 +23779,21 @@
     " i inställningarna för versionshantering."
   ],
   "a21254b9f28477f8": [["label"], "-konto för ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Den här inloggningen är inte längre inloggad, så ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " använder standardkontot."
   ],
   "4e1b110c75783939": "Ta bort åsidosättning",

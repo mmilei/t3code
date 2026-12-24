@@ -7093,10 +7093,14 @@
   "1764defd1d3b1deb": "设备",
   "c3117cc485d775d5": "查看 iOS 模拟器或 Android 模拟器。",
   "e00d3a5841d2ccdc": "在会话继续运行的同时追问一个旁支问题。",
+  "906e639100908bfc": "See the agents this thread launched and who needs you.",
+  "16aac2df70ef2d94": "Agents",
   "39727ba5f67a4a40": [["label"], " 上的会话"],
   "f95dc5670367329e": "待批准",
   "89d8a5ccb300286d": "待输入",
   "d619870e078d6648": "运行中",
+  "93648cc5856da9f4": "needs you",
+  "ea2f97688e0f2812": "agents running",
   "b89d7e6572690055": "打开面板",
   "2793dc72905c1a3f": "在指定配置中打开浏览器",
   "59e0c9a6a91c48b9": ["关闭 ", ["title"]],
@@ -7669,7 +7673,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ]
       }
@@ -8429,6 +8437,9 @@
   "516ba3b741c07f77": "无效的终端启动参数",
   "49413c094f376c9d": "此环境无法报告用量。",
   "78a3c5c5e2ef4710": "此连接无法更改会话或项目。",
+  "8d6c7105cc042170": ["Attempt ", ["attempt"]],
+  "0325345a208bc875": "Active",
+  "958b3266afb45674": "Complete",
   "6299380f954608f7": "无法访问此环境。请重试。",
   "697606d455431465": "此登录链接不完整",
   "f3232d0fa98c4014": "请关闭此页面，然后从你的智能体重新发起登录。",
@@ -9969,9 +9980,11 @@
   "46a1f59b084a6fbe": "正在启动",
   "9d5919ee08628e3e": "运行中",
   "e5a415ec6e6134ad": "排队中",
+  "c2f8a8e2f2fd7be8": "Waiting",
   "f138564b2bda6c10": "等待中",
   "3016661cafa0b0f7": "完成",
   "af202eef507795c9": "失败",
+  "0169d95354e7c4a1": "Limit reached",
   "360765e3facc6595": "已停止",
   "3b533ffe8f8e843e": "已回退",
   "10646f7795b3c9a1": "已解决（原生）",
@@ -9980,6 +9993,13 @@
   "7d547d8ad2bdb1a6": "已被替代",
   "63cba75f47f3e20a": "闲置",
   "0591b6893eeba4d0": "未知",
+  "692fd0c1859d1742": "Orchestrator thread",
+  "f87fd8a5b0d9645b": "Thread",
+  "81a5a6549f50c5f0": "Subagent",
+  "184ef2c4573aad26": "Delegated task",
+  "363779273ec2ebb8": "Workflow",
+  "b3a48acd46ad1902": "Workflow agent",
+  "51501c6c2d5a471e": "Background task",
   "318dd11ac35246e4": "打开侧聊",
   "0f8308bcf13f9677": "在此聊天中打开上下文转移",
   "f1026d907399cab9": "打开子智能体",
@@ -9998,6 +10018,16 @@
   "23d9cb78e50a71b5": "无法断开智能体会话",
   "4366cec76d6e7174": "无法停止子智能体",
   "82da957e7e4f0b27": "无法停止工作流",
+  "00dc6c25d399e444": "Could not stop agent",
+  "a069b8e067b76254": "Waiting for you",
+  "891eff213602bd66": "Approval request",
+  "d7384fe73b0435f6": "Guest message",
+  "3b20bbf872c432a3": "Input only you can give",
+  "cd510d9826cff631": "Question",
+  "0162c5ca0651a398": "Agent details",
+  "bf0d72f1d1aae1e4": "Close details",
+  "9a726dafca1759f6": "Reply",
+  "5d20adc3859be152": "Stop workflow",
   "7816664d19416de2": ["合并回 ", ["parentTitle"]],
   "4573882893fc6858": "合并回原对话",
   "7de8abc5df9004cc": "请先在这个分叉中完成一次运行，再合并回去",
@@ -10006,6 +10036,7 @@
   "70072b424c800470": ["停止子智能体 ", ["threadTitle"]],
   "010274c4de338057": ["会话关系 · ", ["runningCount"], " 个运行中"],
   "205aebd39280171b": "会话关系",
+  "99c95203fe5fca99": "Open agents view",
   "e9cc11706d0f04d4": "更多会话操作",
   "e570baebc968676c": ["侧聊 · ", ["runningSideChats"], " 个运行中"],
   "f3867dc4375508d8": "侧聊",
@@ -10016,6 +10047,7 @@
     },
     " 失败"
   ],
+  "255d77c713a7e857": "Open agents view",
   "df5fdc7a4d8c2be3": [
     "位于 ",
     {
@@ -10235,6 +10267,44 @@
   "3a02a2fef4bc8115": "活动",
   "2e3883e61e916493": "图片",
   "ba2e438fdf4bed98": "工具调用",
+  "498919a0542a5d2b": "Goal",
+  "094275ce656c1594": "Launched by",
+  "46e0b4292cdbc692": "Whole run",
+  "aebfade6f0369932": "Last hour",
+  "5fd02b3e63f5a931": "Last 4 hours",
+  "a81629a0bbba599b": "Since last night",
+  "910f272023c7f6a1": "Today",
+  "d2128d579a02abf8": "Goal",
+  "97292739ca109d64": "Subagents",
+  "28dfd499d6331473": "Workflow",
+  "b00997b1293e9d0f": ["waiting ", ["duration"]],
+  "7485e407e2827750": "Launched",
+  "5ad1fc763290e721": "Working",
+  "ba97e1e3403b0541": "Needs you",
+  "4dcc2b5edd1084fc": "Failed",
+  "173ed27942abcae5": "Time window",
+  "73e8b461a9d43596": "Expand",
+  "f8ab402356dd51da": "Agents view",
+  "aa275eaa4a8cd621": "Lanes",
+  "e7c9d04bef034ebc": "Live",
+  "9254f0c4d028c1e5": "inferred",
+  "5103ac1dd848f0c4": "Tokens unknown",
+  "6e13d6b9cd381005": ["Agents in this window: ", ["tokens"], " tokens"],
+  "bc1d2cba27cea1dc": ["Run total: at least ", ["tokens"], " tokens"],
+  "5af6dbac9216efb4": ["Run total: ", ["tokens"], " tokens"],
+  "f60bbafcf768b27a": [["tokens"], " new"],
+  "b93676e059b01677": [["tokens"], " cache"],
+  "a772e6c16fdef9cc": [["tokens"], " not split"],
+  "c4049642283792f2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent reporting"],
+        "other": [["count"], " agents reporting"]
+      }
+    ]
+  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -11888,6 +11958,9 @@
   ],
   "c6cd4fa0f73cfbee": "任何人",
   "74f2a3cac928b01b": "全部显示",
+  "4f1819c14a3f6d80": "Needs you",
+  "f8104a4f52d4c1c7": "Asks coordinator",
+  "9ee59ea32d0005e8": "Working",
   "012b7628608bc604": "没有匹配的项目。",
   "af7eb4f9c7f0f575": "筛选条件",
   "08247dd39b0c85ff": "受理人",
@@ -12621,7 +12694,17 @@
   "ec4bf0bce12d6b9c": "正在关联…",
   "3e42814d5a07cf27": "关联",
   "2fa87a620c5db1e0": "关联 PR",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " 想要合并到 ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 想要合并到 ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "无法保存维护者权限",
   "0132728080519974": [
     "复制 ",
@@ -14176,7 +14259,14 @@
   "90084d8fffa782d8": "由你关联",
   "d7ed527e069220cf": "从本会话创建",
   "8f6d43742110dd63": "由智能体关联",
-  "a3d03da7c8b9912e": ["关联于", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "关联于",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "在堆叠中发现",
   "edd5611a96a67013": "已忽略",
   "3d6039f3e56f6448": "等待托管平台状态",
@@ -14202,8 +14292,24 @@
   "4b45e056cfaefaf6": "从会话中忽略",
   "5f029a6440de2840": "已关联项不可用",
   "f4c3f09d10b451b3": "此会话的环境不可用。",
-  "d2645d42c8609ac7": [["count", "plural", { "other": ["已关联 ", ["count"], " 个"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], " 个开放"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已关联 ", ["count"], " 个"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个开放"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "关注中：检查完成、有人评论或分支出现冲突时，智能体会被唤醒",
   "15a560968264b0ed": "打开",
   "a4e0e1e0bad3dcd8": "没有已关联的 PR",
@@ -14243,6 +14349,16 @@
   "1e4cf3ff5b623253": [["total"], " 个中有 ", ["pending"], " 个正在运行"],
   "d9d94f6262580527": [["total"], " 个中有 ", ["actionRequired"], " 个等待操作"],
   "e9b143ff56fcc911": [["failed"], " 个失败"],
+  "6e84250e77d6dc1f": ["Run ", ["number"]],
+  "c777dcec7fc957e8": [["tokens"], " tokens"],
+  "d11c1806deedbd8e": [["duration"], " total"],
+  "b14b687609666ed6": ["Collapse ", ["group"]],
+  "2cdb7b76691b4e99": ["Expand ", ["group"]],
+  "f6d1ad9a8e40a0bb": "Runs",
+  "9387c1ba82b99458": "Show idle time at full length",
+  "74947cb2862c7abb": "Fold idle time",
+  "4e5c5d250ba6d8fc": "unknown",
+  "67d2a63f7e9cb961": "Running now",
   "65188586054eb059": [["total"], " 个中有 ", ["failed"], " 个失败"],
   "6ec90227c1607200": "所有检查均已通过",
   "60da053abc3c4c8d": [["total"], " 个中有 ", ["passed"], " 个通过"],
@@ -14525,6 +14641,18 @@
   "fb985d2dcf1206af": "正在删除",
   "c6ab5df45811c818": "删除",
   "d39f4427827563b3": "加载更多",
+  "259179fd9ae55489": "This thread has not launched agents",
+  "96166dd1723df901": "When it delegates tasks or launches subagents or a workflow, they appear here live.",
+  "107c1e8d6501dfc6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " earlier run is outside this window"],
+        "other": [["count"], " earlier runs are outside this window"]
+      }
+    ]
+  ],
   "cf976c825778a4fd": "列出提供方",
   "4e039697e2ab9f67": "ACP 提供方所属项目",
   "6d408ae8f8b413c5": "已停用",
@@ -14847,7 +14975,15 @@
   "e05df18a60c4310e": "共享策略",
   "1a242d5421628927": "控制后台任务达到设定间隔后是否允许运行。",
   "77fdf9a4e5c0285d": "在后台刷新远程分支状态。",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "秒"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "提供方状态检查间隔",
   "bae66b38e31db722": "刷新提供方的可用状态、版本和认证状态。模型目录是否更新取决于“提供方更新检查”设置。",
   "4105164e21ea3baf": "主机电源监测",
@@ -16665,6 +16801,10 @@
   "200ff55eaf23c2f1": [["provider"], " 不可用。"],
   "97c143e17621f8a1": "未保存默认模型",
   "c64ab020a8d1c210": "模型",
+  "9838eb34872241ee": "does not block the agent",
+  "94523bfa8e6f2ddd": "Phase",
+  "d62e303c6e290f10": "Attempt",
+  "2a5a8df8e48a6371": "Progress",
   "3ff3dc70aa94787d": "此项目新会话使用的模型。",
   "d7aedaf2fd73c419": "自动选择的新会话默认模型。项目可以覆盖此设置。",
   "da6b32170d640ab8": "新会话的默认模型。项目可以覆盖此设置。",
@@ -17478,6 +17618,29 @@
   "916cac37cfe13e64": "此操作无法撤销。",
   "b0526919863fa87e": "无法更新定时任务",
   "93efe2d31392f93f": "已暂停",
+  "e2409a74e480d0c1": "Blocked",
+  "8a2bea1df682031d": "Usage limit",
+  "d56b5d20f3e136c6": "Budget limit",
+  "06da0a32f44c91b4": [["count"], " checks"],
+  "4f2ba15ad7694679": ["Last check: ", ["check"]],
+  "a75a2c091cf153eb": "Goal check",
+  "53ae11ac35051433": ["+", ["count"], " more"],
+  "b9ad2fd64b9a969a": "See Lanes",
+  "44623bac71f5fcc8": "Orchestrator",
+  "954242eb6d5e0f05": "Goal",
+  "7ee9027e28b9602e": ["Phase ", ["number"], " · ", ["title"]],
+  "3250618920699ff8": "Subagents",
+  "5048a195949daf6f": "Delegated tasks",
+  "c973b5ca32815eb9": "Workflows",
+  "40ac2f03985ace45": "Workflow agents",
+  "f53228ac960ca2f3": "Background tasks",
+  "0858aabcd1f0ee50": "Threads",
+  "bf7edf693bc77a7d": "Launched",
+  "e39f4d2577290002": "Flow of the agents this thread launched, from left to right",
+  "9c68243aaa01353f": "until met",
+  "539d3b59ca70ebf2": "No signal in T3 for the orchestrator's verification, merge or gate, so they are not drawn.",
+  "e889ecd4b86eec0d": ["Collapse ", ["title"]],
+  "75d04b62348c9c64": ["Expand ", ["title"]],
   "1c4e8f979f5fe1f0": "正在监听",
   "9eef6c4b1c023fee": ["启用 ", ["title"]],
   "8e922e5211799412": [["title"], " 的操作"],
@@ -20428,6 +20591,14 @@
   "ad034b5017a756fd": [["machine"], " 失败"],
   "dc8379827614781d": "正在更新智能体提供方",
   "702991d004304b1c": "等待中",
+  "6c74487dadaae8c4": "does not block",
+  "7b0aa21dde485b57": "Open",
+  "2141b335131e33b9": "oldest first",
+  "01efaad6c1339ce3": "Nobody needs you",
+  "cb7bd2f53a3c2d4d": "Origin not recorded",
+  "8a3ed2eaf80f1ded": "Launched by an agent, origin not recorded",
+  "7e8a6d4827b0cf36": "Could not load the rest",
+  "7dd0adaf7dc76e14": "Idle agents may be missing",
   "ff69810de5340bfb": "完成",
   "165a1c9ccc2ccb64": "失败",
   "34a97cfcb55a8a1b": ["此应用：", ["failure"]],
@@ -20726,6 +20897,12 @@
   "d57eef71f53204b9": "费用",
   "794c799ae95f95cd": "未定价",
   "f22f04439026c7a9": "token",
+  "6fe3cd688ef78360": "at least, from its loaded turns",
+  "3f18cca62b9b5cc1": "total only, no cache breakdown",
+  "a8405ef850cc5914": "New",
+  "cefe7ff1504c350d": "Cache",
+  "7cd44b615a5f176e": [["tokens"], " read"],
+  "43d218231cd37785": [["tokens"], " written"],
   "ccc3d1ee721610e0": "每百万 token",
   "d2ab31a194e6bdba": "缓存命中",
   "b8edb943bfbbf168": ["占费用的 ", ["share"]],
@@ -21154,6 +21331,7 @@
   "44d2da5f43eb82da": "返回运行列表",
   "653d4c0672c71cf7": "取消运行",
   "d7d74ac6a9f96f6a": "停止",
+  "8061c2e4e7350182": "Type",
   "3ef72248aecef948": ["用时 ", ["duration"]],
   "4de86ef104523c56": ["已用时 ", ["duration"]],
   "21e5f768537773a1": "此运行涉及的内容",
@@ -22000,8 +22178,24 @@
   "f98a3eced4876b0c": "娱乐与生活",
   "99787fcc8906b220": "表情",
   "9f218771174cc38d": "字母图标",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["已撰写 ", ["count"], " 份 T3 反馈"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已撰写 ", ["count"], " 份 T3 反馈"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22016,8 +22210,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["已搜索 T3 工具 ", ["count"], " 次"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["尝试搜索 T3 工具 ", ["count"], " 次"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已搜索 T3 工具 ", ["count"], " 次"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试搜索 T3 工具 ", ["count"], " 次"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",
@@ -22091,8 +22301,22 @@
   "a0a40e4f3b7652dd": [["label"], "条目"],
   "6bfbb7478e35f0f6": "词典",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": ["（经由 ", { "i": 3, "v": "v" }, "）"] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        "（经由 ",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "）"
+      ]
+    }
   ],
   "1d39176684bf17b3": "无法插入技能说明。请选择完整且可读的本地技能文件。",
   "c626556267b04869": "听写内容未发送。请先安全保存或移除原草稿中的密钥，然后重新发送。",
@@ -22116,9 +22340,23 @@
     " 所有者的设置。"
   ],
   "a21254b9f28477f8": [["repository"], " 使用的 ", ["label"], " 账户"],
-  "ee6b90e6f14ca6b5": ["默认（", { "t": "RedactedLogin", "i": 1 }, "）"],
+  "ee6b90e6f14ca6b5": [
+    "默认（",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    "）"
+  ],
   "affaa9baf4210546": "默认",
-  "9074ac3bf0bf490a": ["此登录账户已不再登录，因此 ", { "i": 1, "v": "v" }, " 使用默认账户。"],
+  "9074ac3bf0bf490a": [
+    "此登录账户已不再登录，因此 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 使用默认账户。"
+  ],
   "4e1b110c75783939": "清除覆盖",
   "8c55d525001ecbb6": "仓库所有者",
   "4e15e440ba9dc3f5": "仓库",
